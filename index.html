@@ -846,13 +846,14 @@
             hitTargets.push({ lat: f.lat, lng: f.lng, kind: 'ref', sel: { type: 'ref', id: f.id } });
           } else if (f.kind === 'line') {
             // 境界線などの線は名前ラベルを付けず、線だけを描く。
-            // 色はマイマップで付けた色（なければ青）を使う
-            var ln = L.polyline(f.path, { color: f.color || '#2f6fb2', weight: 3, opacity: .9, bubblingMouseEvents: false });
+            // 区域割の線はマイマップの色に関係なく赤で太く描く（見落とし防止）
+            var ln = L.polyline(f.path, { color: '#d32f2f', weight: 5, opacity: .95, bubblingMouseEvents: false });
             (function (fid) { ln.on('click', function () { openAreaDetail(fid); }); })(f.id);
             ln.addTo(refLayer);
           } else if (f.kind === 'polygon') {
+            // 枠線は線と同様に赤で太く、塗りつぶしは今まで通り薄く残す
             var pg = L.polygon(f.path, {
-              color: f.color || '#2f6fb2', weight: 3, opacity: .9,
+              color: '#d32f2f', weight: 5, opacity: .95,
               fillColor: f.color || '#2f6fb2', fillOpacity: .16, bubblingMouseEvents: false
             });
             (function (fid) { pg.on('click', function () { openAreaDetail(fid); }); })(f.id);
