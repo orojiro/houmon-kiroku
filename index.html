@@ -261,6 +261,27 @@
       .pin-revisit { background: #1e5aa8; font-size: 16px; font-weight: 900; }
       .pin-banned { background: #b3352b; border-radius: 8px; font-size: 17px; }
       .pin-ref { background: #5f6a63; width: 26px; height: 26px; font-size: 18px; }
+      /* 集合住宅ピン：黒丸ではなく建物（アパート／マンション）と分かる形にする。
+         色は他のピン（緑=会えた／橙=留守／青=再訪問／赤=訪問禁止／灰=通常の参考）と
+         見分けがつくティール系にし、形も丸ではなくビル型にする */
+      .pin-apt {
+        width: 32px; height: 36px; background: #0e7490;
+        border: 2.5px solid #fff; border-radius: 7px 7px 4px 4px;
+        box-shadow: 0 1px 5px rgba(0,0,0,.45);
+        display: flex; align-items: center; justify-content: center;
+        color: #fff; line-height: 1;
+      }
+      .pin-apt svg { display: block; }
+      .badge.apt { background: #0e7490; }
+      /* 詳細の説明文：URLをリンクとして読みやすくし、長いURLでもはみ出さない */
+      .desc-text { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+      .desc-text a, a.desc-link {
+        color: #1e5aa8; text-decoration: underline; text-underline-offset: 2px;
+        overflow-wrap: anywhere; word-break: break-all; font-weight: 700;
+      }
+      @media (prefers-color-scheme: dark) {
+        .desc-text a, a.desc-link { color: #8ec5ff; }
+      }
       .pin-sel {
         width: 30px; height: 30px; border-radius: 50%;
         border: 3px solid var(--brand); background: rgba(255,255,255,.35);
@@ -463,7 +484,7 @@
     <div id="selBanner" hidden>
       <div class="sel-text">
         <div class="sel-name" id="selName">選択中</div>
-        <div class="sel-sub">下のボタンはこの家に記録されます</div>
+        <div class="sel-sub" id="selSub">下のボタンはこの家に記録されます</div>
       </div>
       <button id="btnClearSel" type="button">選択を解除</button>
     </div>
@@ -657,6 +678,32 @@
           String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
       }
       function statusLabel(s) { return s === 'met' ? '会えた' : (s === 'revisit' ? '再訪問' : '留守'); }
+      /* 「集合住宅」レイヤーの地点かどうか。レイヤー名に「集合住宅」を含む地点だけが対象で、
+         既存の取り込みデータにもそのまま効く（データ側の変更は不要） */
+      function isApartment(f) {
+        return !!(f && f.layer && String(f.layer).indexOf('集合住宅') !== -1);
+      }
+      /* 説明文を安全にHTML化する：URL以外は必ず esc() を通し、http/https URLだけを
+         タップで開けるリンク（新しいタブ）にする。スプレッドシートのURL
+         （docs.google.com/spreadsheets/...#gid=... を含む）もそのまま開ける */
+      function linkifyText(s) {
+        var text = String(s == null ? '' : s);
+        var re = /(https?:\/\/[^\s<>"'「」『』（）()［］\[\]{}]+)/g;
+        var out = '', last = 0, m;
+        while ((m = re.exec(text)) !== null) {
+          out += esc(text.slice(last, m.index)).replace(/\n/g, '<br>');
+          var url = m[1], trail = '';
+          while (url.length && /[。、．，,;；:：!！?？）\)\]]$/.test(url)) { trail = url.slice(-1) + trail; url = url.slice(0, -1); }
+          if (url) out += '<a class="desc-link" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(url) + '</a>';
+          out += esc(trail);
+          last = m.index + m[1].length;
+        }
+        out += esc(text.slice(last)).replace(/\n/g, '<br>');
+        return out;
+      }
+      function descHtml(desc) {
+        return desc ? '<p class="note desc-text">' + linkifyText(desc) + '</p>' : '';
+      }
 
       var toastTimer = null;
       function toast(msg) {
@@ -708,6 +755,16 @@
           className: 'pin-wrap',
           html: '<div class="pin ' + cls + '"' + (bg ? ' style="background:' + esc(bg) + '"' : '') + '><span>' + inner + '</span></div>',
           iconSize: [size, size], iconAnchor: [size / 2, size / 2]
+        });
+      }
+
+      /* 集合住宅ピン：ビル形のグリフ（窓と入口のある建物）を白で描いた建物型アイコン */
+      function aptIcon() {
+        var svg = '<svg viewBox="0 0 24 24" width="20" height="22" aria-hidden="true" focusable="false"><path fill="#ffffff" d="M6 22.2V3.6A1.6 1.6 0 0 1 7.6 2h6.8A1.6 1.6 0 0 1 16 3.6v18.6h2.6v1.3H3.4v-1.3H6z"/><g fill="#0e7490"><rect x="8" y="5" width="2.3" height="2.3" rx="0.4"/><rect x="11.9" y="5" width="2.3" height="2.3" rx="0.4"/><rect x="8" y="9.1" width="2.3" height="2.3" rx="0.4"/><rect x="11.9" y="9.1" width="2.3" height="2.3" rx="0.4"/><rect x="8" y="13.2" width="2.3" height="2.3" rx="0.4"/><rect x="11.9" y="13.2" width="2.3" height="2.3" rx="0.4"/><path d="M10 22.2v-3.6a1 1 0 0 1 1-1h.4a1 1 0 0 1 1 1v3.6z"/></g></svg>';
+        return L.divIcon({
+          className: 'pin-wrap',
+          html: '<div class="pin-apt" role="img" aria-label="集合住宅">' + svg + '</div>',
+          iconSize: [32, 36], iconAnchor: [16, 18]
         });
       }
 
@@ -828,15 +885,17 @@
         if (settings.revisitOnly) return;
         refData.features.forEach(function (f) {
           if (f.kind === 'point') {
-            // 専用版と同じ表示：訪問禁止は赤い角丸四角の✕、
+            // 表示：集合住宅レイヤーは建物型アイコン、訪問禁止は赤い角丸四角の✕、
             // 「区域番号」レイヤーの地点は番号だけの青いラベル、
             // それ以外はマイマップの色で色づけた小さい丸ピン。
             var num = f.banned ? null : areaNumberText(f);
-            var icon = f.banned
-              ? pinIcon('pin-banned', '✕', 34)
-              : num
-                ? areaLabelIcon(num)
-                : pinIcon('pin-ref', '•', 26, f.color || null);
+            var icon = isApartment(f)
+              ? aptIcon()
+              : f.banned
+                ? pinIcon('pin-banned', '✕', 34)
+                : num
+                  ? areaLabelIcon(num)
+                  : pinIcon('pin-ref', '•', 26, f.color || null);
             var m = L.marker([f.lat, f.lng], { icon: icon });
             (function (fid) {
               m.on('click', function () { selectRef(fid, true); });
@@ -886,16 +945,31 @@
       function renderSelection() {
         if (selMarker) { map.removeLayer(selMarker); selMarker = null; }
         var banner = $('selBanner');
+        var recordBar = $('recordBar');
         if (!selection) {
           banner.hidden = true;
+          if (recordBar) recordBar.style.display = '';
           $('recordHint').textContent = '現在地に記録します（家をタップで選択も可）';
           $('recordHint').classList.remove('sel');
           return;
         }
+        // 集合住宅は参照情報で記録対象ではない：バナーに記録導線を出さず、
+        // 下の記録バー自体も隠して、誤って記録されないようにする
+        var selFeature = selection.type === 'ref'
+          ? refData.features.find(function (x) { return x.id === selection.id; }) : null;
+        var aptSelected = isApartment(selFeature);
         banner.hidden = false;
         $('selName').textContent = selectionName(selection) + ' を選択中';
-        $('recordHint').textContent = '選択中の家に記録します';
-        $('recordHint').classList.add('sel');
+        var selSub = $('selSub');
+        if (selSub) selSub.textContent = aptSelected ? '集合住宅 ・ 参照情報です（記録はできません）' : '下のボタンはこの家に記録されます';
+        if (recordBar) recordBar.style.display = aptSelected ? 'none' : '';
+        if (aptSelected) {
+          $('recordHint').textContent = '集合住宅は記録できません';
+          $('recordHint').classList.remove('sel');
+        } else {
+          $('recordHint').textContent = '選択中の家に記録します';
+          $('recordHint').classList.add('sel');
+        }
         if (selection.type === 'point') {
           selMarker = L.marker([selection.lat, selection.lng], {
             icon: L.divIcon({ className: 'pin-wrap', html: '<div class="pin-sel"></div>', iconSize: [30, 30], iconAnchor: [15, 15] }),
@@ -928,7 +1002,7 @@
         if (!f || f.kind !== 'point' || !f.estimated) return;
         closeSheets();
         clearSelection();
-        var icon = f.banned ? pinIcon('pin-banned', '✕', 34) : pinIcon('pin-ref', '•', 26, f.color || null);
+        var icon = isApartment(f) ? aptIcon() : (f.banned ? pinIcon('pin-banned', '✕', 34) : pinIcon('pin-ref', '•', 26, f.color || null));
         var em = L.marker([f.lat, f.lng], { icon: icon, draggable: true, zIndexOffset: 1000 }).addTo(map);
         em.on('dragend', function () { /* 位置は保存時に読み取る */ });
         editing = { id: id, editMarker: em, origLat: f.lat, origLng: f.lng };
@@ -1058,6 +1132,11 @@
 
       var locating = false;
       function recordMain(status) {
+        // 集合住宅が選択されているときは記録しない（参照情報として扱う）
+        if (selection && selection.type === 'ref') {
+          var selF = refData.features.find(function (x) { return x.id === selection.id; });
+          if (isApartment(selF)) { toast('集合住宅は記録対象ではありません。詳細は参照情報としてご覧ください'); return; }
+        }
         if (selection) {
           if (selection.type === 'record') {
             var r = records.find(function (x) { return x.id === selection.id; });
@@ -1343,52 +1422,66 @@
       function openRefDetail(id) {
         var f = refData.features.find(function (x) { return x.id === id; });
         if (!f) return;
-        $('detailBody').innerHTML =
+        var apt = isApartment(f);
+        var badgeHtml = apt
+          ? '<span class="badge apt">集合住宅</span>'
+          : (f.banned ? '<span class="badge banned">訪問禁止</span>' : '<span class="badge ref">マイマップの地点</span>');
+        var html =
           '<div class="sheet-head"><h2>' + esc(f.name || '名称なしの地点') + '</h2>' +
           '<button class="icon-btn" type="button" data-close aria-label="閉じる">✕</button></div>' +
-          '<p class="meta-line">' +
-          (f.banned ? '<span class="badge banned">訪問禁止</span>' : '<span class="badge ref">マイマップの地点</span>') +
+          '<p class="meta-line">' + badgeHtml +
           (f.layer ? '　レイヤー：' + esc(f.layer) : '') + '</p>' +
+          (apt ? '<p class="note">この地点は集合住宅の参照情報です。訪問の記録は付きません。下のリンクや説明をご覧ください。</p>' : '') +
+          (f.address ? '<p class="meta-line">' + esc(f.address) + '</p>' : '') +
           (f.corrected ? '<p class="note"><span class="badge met">位置補正済み</span>　このピンの位置は手で直したものです。マイマップを取り込み直しても、この補正は自動で当て直されます。</p>' : '') +
           (f.estimated ? '<p class="note"><span class="badge est">住所から推定</span>　このピンは住所（' + esc(f.address || f.name || '') + '）から推定した位置です。マイマップ側に座標がなかったため、実際の家とはずれている場合があります。ずれていたら下の「位置を直す」で正しい場所へ動かせます。</p>' : '') +
           (f.estimated ? '<h3 class="sec">位置の補正</h3><div class="btn-row"><button class="btn primary" type="button" id="rMove">位置を直す</button></div><p class="note">押すと編集モードになります。ピンをドラッグするか、地図をタップして正しい家の場所へ動かし、「この位置で保存」を押してください。編集モード以外ではピンは動きません。</p>' : '') +
-          (f.desc ? '<p class="note">' + esc(f.desc) + '</p>' : '') +
-          '<h3 class="sec">この場所で記録</h3>' +
-          '<div class="btn-row">' +
-          '<button class="btn met" type="button" id="rRecMet">会えたで記録</button>' +
-          '<button class="btn away" type="button" id="rRecAway">留守で記録</button>' +
-          '<button class="btn revisit" type="button" id="rRecRevisit">再訪問で記録</button></div>' +
-          '<h3 class="sec">種類の変更</h3>' +
-          '<p class="note">取り込んだ元のマイマップは変わりません。このアプリ内の表示だけが変わります。</p>' +
-          '<div class="btn-row">' +
-          '<button class="btn" type="button" id="rSetNormal">通常の地点にする</button>' +
-          '<button class="btn danger" type="button" id="rSetBanned">訪問禁止にする</button></div>' +
+          descHtml(f.desc);
+        if (!apt) {
+          html +=
+            '<h3 class="sec">この場所で記録</h3>' +
+            '<div class="btn-row">' +
+            '<button class="btn met" type="button" id="rRecMet">会えたで記録</button>' +
+            '<button class="btn away" type="button" id="rRecAway">留守で記録</button>' +
+            '<button class="btn revisit" type="button" id="rRecRevisit">再訪問で記録</button></div>' +
+            '<h3 class="sec">種類の変更</h3>' +
+            '<p class="note">取り込んだ元のマイマップは変わりません。このアプリ内の表示だけが変わります。</p>' +
+            '<div class="btn-row">' +
+            '<button class="btn" type="button" id="rSetNormal">通常の地点にする</button>' +
+            '<button class="btn danger" type="button" id="rSetBanned">訪問禁止にする</button></div>';
+        }
+        html +=
           '<h3 class="sec">場所</h3>' +
           '<div class="btn-row">' +
           '<a class="btn" href="' + mapsUrl(f.lat, f.lng) + '" target="_blank" rel="noopener">Googleマップで開く</a>' +
           '<a class="btn" href="' + dirUrl(f.lat, f.lng) + '" target="_blank" rel="noopener">ここへの道順</a></div>';
+        $('detailBody').innerHTML = html;
 
         bindDetailClose();
         var moveBtn = $('rMove');
         if (moveBtn) moveBtn.addEventListener('click', function () { startMoveEdit(id); });
-        $('rRecMet').addEventListener('click', function () {
-          recordWithChecks({ lat: f.lat, lng: f.lng }, 'met', { radius: 10, name: f.name || '', fromBanned: !!f.banned, keepSelectionRecordId: true });
-          closeSheets();
-        });
-        $('rRecAway').addEventListener('click', function () {
-          recordWithChecks({ lat: f.lat, lng: f.lng }, 'away', { radius: 10, name: f.name || '', fromBanned: !!f.banned, keepSelectionRecordId: true });
-          closeSheets();
-        });
-        $('rRecRevisit').addEventListener('click', function () {
-          recordWithChecks({ lat: f.lat, lng: f.lng }, 'revisit', { radius: 10, name: f.name || '', fromBanned: !!f.banned, keepSelectionRecordId: true });
-          closeSheets();
-        });
-        $('rSetNormal').addEventListener('click', function () {
-          f.banned = false; f.bannedManual = true; saveRef(); renderRef(); toast('通常の地点にしました'); openRefDetail(id);
-        });
-        $('rSetBanned').addEventListener('click', function () {
-          f.banned = true; f.bannedManual = true; saveRef(); renderRef(); toast('訪問禁止にしました'); openRefDetail(id);
-        });
+        if (!apt) {
+          var bMet = $('rRecMet'), bAway = $('rRecAway'), bRev = $('rRecRevisit');
+          if (bMet) bMet.addEventListener('click', function () {
+            recordWithChecks({ lat: f.lat, lng: f.lng }, 'met', { radius: 10, name: f.name || '', fromBanned: !!f.banned, keepSelectionRecordId: true });
+            closeSheets();
+          });
+          if (bAway) bAway.addEventListener('click', function () {
+            recordWithChecks({ lat: f.lat, lng: f.lng }, 'away', { radius: 10, name: f.name || '', fromBanned: !!f.banned, keepSelectionRecordId: true });
+            closeSheets();
+          });
+          if (bRev) bRev.addEventListener('click', function () {
+            recordWithChecks({ lat: f.lat, lng: f.lng }, 'revisit', { radius: 10, name: f.name || '', fromBanned: !!f.banned, keepSelectionRecordId: true });
+            closeSheets();
+          });
+          var bNorm = $('rSetNormal'), bBan = $('rSetBanned');
+          if (bNorm) bNorm.addEventListener('click', function () {
+            f.banned = false; f.bannedManual = true; saveRef(); renderRef(); toast('通常の地点にしました'); openRefDetail(id);
+          });
+          if (bBan) bBan.addEventListener('click', function () {
+            f.banned = true; f.bannedManual = true; saveRef(); renderRef(); toast('訪問禁止にしました'); openRefDetail(id);
+          });
+        }
         openSheet('detailSheet');
       }
 
@@ -1401,7 +1494,7 @@
           '<button class="icon-btn" type="button" data-close aria-label="閉じる">✕</button></div>' +
           '<p class="meta-line"><span class="badge ref">' + (f.kind === 'polygon' ? '区域（範囲）' : '区域（線）') + '</span>' +
           (f.layer ? '　レイヤー：' + esc(f.layer) : '') + '</p>' +
-          (f.desc ? '<p class="note">' + esc(f.desc) + '</p>' : '') +
+          descHtml(f.desc) +
           '<h3 class="sec">場所</h3>' +
           '<div class="btn-row">' +
           '<a class="btn" href="' + mapsUrl(f.path[0][0], f.path[0][1]) + '" target="_blank" rel="noopener">Googleマップで開く</a>' +
