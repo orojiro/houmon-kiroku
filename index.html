@@ -149,7 +149,7 @@
       @media (max-width: 640px) {
         #baseSwitch button { padding: 0 8px; font-size: 11.68px; }
       }
-      /* 表示モード切替（すべて／再訪問のみ）— 地図切替のすぐ下に並べる */
+      /* 表示モード切替（すべて／再訪問のみ／集合住宅のみ）— 地図切替のすぐ下に並べる */
       #modeSwitch {
         position: fixed; z-index: 600; left: 10px;
         top: calc(env(safe-area-inset-top, 0px) + 140px);
@@ -166,6 +166,8 @@
         min-height: 36.8px; white-space: nowrap; flex: 0 0 auto;
       }
       #modeSwitch button[aria-pressed="true"] { background: var(--revisit); color: #fff; }
+      /* 集合住宅のみが選択中のときは、ピンの色（ティール）に合わせる */
+      #modeSwitch button[data-mode="apartment"][aria-pressed="true"] { background: #0e7490; }
       #modeSwitch, #modeSwitch button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
       /* ---------- 選択中バナー ---------- */
@@ -472,6 +474,7 @@
     <div id="modeSwitch" role="group" aria-label="表示モード切替">
       <button type="button" data-mode="all" aria-pressed="true">すべて表示</button>
       <button type="button" data-mode="revisit" aria-pressed="false">再訪問のみ</button>
+      <button type="button" data-mode="apartment" aria-pressed="false">集合住宅のみ</button>
     </div>
 
     <div id="moveBar" hidden>
@@ -577,6 +580,7 @@
         <li>同じ家（現在地記録は約30m以内）は新しいピンにならず、訪問回数が増えます。</li>
         <li>地図は「地理院地図」「地理院航空写真」（国土地理院の地理院タイル）と、「Mapbox」「Mapbox航空写真」の4種類です。航空写真に切り替えると、屋根の形で家を一軒ずつ見分けられます。</li>
         <li>「再訪問」で記録した家は、青い「再」ピンで表示されます。上部の「再訪問のみ」を押すと、再訪問ピンだけが地図に出ます。「すべて表示」で元に戻ります。再訪問は、家の詳細画面で「会えた」「留守」に変えると解除できます。</li>
+        <li>上部の「集合住宅のみ」を押すと、集合住宅のピンだけが地図に出ます（区域の線や他のピンは出ません）。「すべて表示」で元に戻ります。</li>
       </ul>
 
       <h3 class="sec">データ</h3>
@@ -626,11 +630,17 @@
 
       var records = lsGet(LS_RECORDS, []);
       var refData = lsGet(LS_REF, { name: '', features: [] });
-      var settings = lsGet(LS_SETTINGS, { base: 'gsiStd', refVisible: true, center: null, zoom: null, revisitOnly: false });
+      var settings = lsGet(LS_SETTINGS, { base: 'gsiStd', refVisible: true, center: null, zoom: null, revisitOnly: false, mode: 'all' });
       // 旧ベースマップ（標準／航空写真など）が保存されていたら地理院地図にフォールバック
       if (settings.base !== 'gsiStd' && settings.base !== 'gsiPhoto' &&
           settings.base !== 'mapbox' && settings.base !== 'mapboxSat') settings.base = 'gsiStd';
       if (typeof settings.revisitOnly !== 'boolean') settings.revisitOnly = false;
+      /* 表示モード（すべて／再訪問のみ／集合住宅のみ）。旧設定（revisitOnlyだけ）から
+         引き継ぎ、以後は mode を正とし、revisitOnly は互換のため同期しておく */
+      if (settings.mode !== 'all' && settings.mode !== 'revisit' && settings.mode !== 'apartment') {
+        settings.mode = settings.revisitOnly ? 'revisit' : 'all';
+      }
+      settings.revisitOnly = settings.mode === 'revisit';
       /* 位置補正：レイヤー名＋ピン名＋住所をキーに、正しい位置を別に保存する。
          取り込みデータ自体とは別に持つので、KMLを取り込み直しても照合して再適用できる */
       var corrections = lsGet(LS_CORRECTIONS, {});
@@ -849,21 +859,28 @@
         else b.setAttribute('aria-pressed', 'false');
       });
 
-      /* 表示モード：再訪問のみ */
-      function setRevisitOnly(on) {
-        settings.revisitOnly = !!on; saveSettings();
+      /* 表示モード：すべて／再訪問のみ／集合住宅のみ */
+      var MODE_TOAST = {
+        all: 'すべて表示します',
+        revisit: '再訪問のみを表示します',
+        apartment: '集合住宅のみを表示します'
+      };
+      function setMode(mode) {
+        if (mode !== 'revisit' && mode !== 'apartment') mode = 'all';
+        settings.mode = mode;
+        settings.revisitOnly = mode === 'revisit'; // 旧設定との互換のため同期
+        saveSettings();
         document.querySelectorAll('#modeSwitch button').forEach(function (b) {
-          b.setAttribute('aria-pressed', (b.dataset.mode === 'revisit') === !!on ? 'true' : 'false');
+          b.setAttribute('aria-pressed', b.dataset.mode === mode ? 'true' : 'false');
         });
         renderAll();
       }
       document.querySelectorAll('#modeSwitch button').forEach(function (b) {
         b.addEventListener('click', function () {
-          var on = b.dataset.mode === 'revisit';
-          setRevisitOnly(on);
-          toast(on ? '再訪問のみを表示します' : 'すべて表示します');
+          setMode(b.dataset.mode);
+          toast(MODE_TOAST[b.dataset.mode] || MODE_TOAST.all);
         });
-        b.setAttribute('aria-pressed', (b.dataset.mode === 'revisit') === !!settings.revisitOnly ? 'true' : 'false');
+        b.setAttribute('aria-pressed', b.dataset.mode === settings.mode ? 'true' : 'false');
       });
 
       /* ============ 描画 ============ */
@@ -878,7 +895,8 @@
         pinLayer.clearLayers();
         hitTargets = hitTargets.filter(function (h) { return h.kind !== 'record'; });
         records.forEach(function (r) {
-          if (settings.revisitOnly && r.status !== 'revisit') return;
+          if (settings.mode === 'revisit' && r.status !== 'revisit') return;
+          if (settings.mode === 'apartment') return; // 集合住宅のみでは訪問記録ピンは出さない
           var icon = r.status === 'met'
             ? pinIcon('pin-met', '✓', 34)
             : (r.status === 'revisit' ? pinIcon('pin-revisit', '再', 34) : pinIcon('pin-away', '留', 34));
@@ -895,8 +913,11 @@
         refMarkers = {};
         hitTargets = hitTargets.filter(function (h) { return h.kind !== 'ref'; });
         if (!settings.refVisible) return;
-        if (settings.revisitOnly) return;
+        if (settings.mode === 'revisit') return;
         refData.features.forEach(function (f) {
+          // 集合住宅のみ：集合住宅の地点ピンだけを出し、線・範囲・区域番号ラベル・
+          // その他の地点は出さない（線とラベルの扱いは再訪問のみと同じ＝出さない）
+          if (settings.mode === 'apartment' && !(f.kind === 'point' && isApartment(f))) return;
           if (f.kind === 'point') {
             // 表示：集合住宅レイヤーは建物型アイコン、訪問禁止は赤い角丸四角の✕、
             // 「区域番号」レイヤーの地点は番号だけの青いラベル、
