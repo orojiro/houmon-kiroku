@@ -27,6 +27,8 @@
         --met-dark: #0f7038;
         --away: #e06c0d;
         --away-dark: #b95505;
+        --revisit: #1e5aa8;
+        --revisit-dark: #174a8a;
         --banned: #cf3527;
         --ref: #5b7183;
         --shadow: 0 4px 18px rgba(16, 32, 24, .18);
@@ -49,6 +51,9 @@
            文字の大きさはこのアプリ側の固定pxで決める */
         -webkit-text-size-adjust: 100%;
         text-size-adjust: 100%;
+        /* ページ全体の横スクロール・見切れを抑止する（Safariのページ拡大等で
+           実効幅が狭くなっても、横にはみ出させない） */
+        overflow-x: hidden;
       }
       body {
         margin: 0;
@@ -83,11 +88,15 @@
         position: fixed; top: 0; left: 0; right: 0; z-index: 600;
         padding: calc(env(safe-area-inset-top, 0px) + 8px) 10px 8px;
         display: flex; gap: 8px; align-items: stretch;
+        /* 狭い実効幅（ページ拡大時など）では、はみ出す代わりに折り返して収める */
+        flex-wrap: wrap;
         pointer-events: none;
       }
       #topbar > * { pointer-events: auto; }
       .stats {
-        flex: 1; display: flex; gap: 4px;
+        /* min-width:0 がないと中身（nowrapラベル）の幅まで縮まず、右のボタンを
+           画面外へ押し出してしまう。縮小できるようにする */
+        flex: 1 1 0; min-width: 0; display: flex; gap: 4px;
         background: var(--panel); border: 1px solid var(--line);
         border-radius: var(--radius); box-shadow: var(--shadow);
         padding: 6px 4px;
@@ -98,12 +107,24 @@
       .stat span { font-size: 10.88px; color: var(--ink-soft); white-space: nowrap; }
       .stat.met b { color: var(--met); }
       .stat.away b { color: var(--away); }
-      .stat.wait b { color: var(--banned); }
-      .top-actions { display: flex; flex-direction: column; gap: 6px; }
+      .stat.wait b { color: var(--revisit); }
+      .top-actions { display: flex; flex-direction: column; gap: 6px; flex: 0 1 auto; min-width: 0; }
       .top-actions button {
         border: 1px solid var(--line); background: var(--panel); color: var(--ink);
         border-radius: 10px; padding: 0 14px; font-weight: 700; font-size: 13.6px;
         box-shadow: var(--shadow); min-height: 38.4px; white-space: nowrap;
+      }
+      /* 実効幅が狭い端末（約360px以下。Safariのページ拡大で実効幅が
+         320px前後になった場合を含む）では、上部バーを一段とコンパクトにして
+         集計カードとボタンが横に収まるようにする */
+      @media (max-width: 380px) {
+        #topbar { padding-left: 8px; padding-right: 8px; gap: 6px; }
+        .stats { padding: 5px 2px; gap: 2px; }
+        .stat b { font-size: 18px; }
+        .stat span { font-size: 10px; }
+        .top-actions { gap: 5px; }
+        .top-actions button { padding: 0 10px; font-size: 12.5px; min-height: 34px; border-radius: 9px; }
+        .record-btns button { font-size: 20px; height: 62px; }
       }
 
       /* ---------- 地図切替 ---------- */
@@ -128,11 +149,29 @@
       @media (max-width: 640px) {
         #baseSwitch button { padding: 0 8px; font-size: 11.68px; }
       }
+      /* 表示モード切替（すべて／再訪問のみ）— 地図切替のすぐ下に並べる */
+      #modeSwitch {
+        position: fixed; z-index: 600; left: 10px;
+        top: calc(env(safe-area-inset-top, 0px) + 140px);
+        display: flex; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+        max-width: calc(100vw - 20px);
+        background: var(--panel); border: 1px solid var(--line);
+        border-radius: 18px; box-shadow: var(--shadow); padding: 3px; gap: 2px;
+        scrollbar-width: none; -webkit-overflow-scrolling: touch;
+      }
+      #modeSwitch::-webkit-scrollbar { display: none; }
+      #modeSwitch button {
+        border: 0; background: transparent; border-radius: 999px;
+        padding: 0 12px; font-size: 12.16px; font-weight: 700; color: var(--ink-soft);
+        min-height: 36.8px; white-space: nowrap; flex: 0 0 auto;
+      }
+      #modeSwitch button[aria-pressed="true"] { background: var(--revisit); color: #fff; }
+      #modeSwitch, #modeSwitch button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
       /* ---------- 選択中バナー ---------- */
       #selBanner {
         position: fixed; z-index: 600; left: 10px; right: 10px;
-        top: calc(env(safe-area-inset-top, 0px) + 142px);
+        top: calc(env(safe-area-inset-top, 0px) + 188px);
         background: var(--brand); color: #fff; border-radius: var(--radius);
         box-shadow: var(--shadow); padding: 10px 12px;
         display: flex; align-items: center; gap: 10px;
@@ -200,6 +239,12 @@
       .record-btns button:disabled { opacity: .55; }
       #btnMet { background: var(--met); }
       #btnAway { background: var(--away); }
+      #btnRevisit { background: var(--revisit); }
+      @media (max-width: 480px) {
+        .record-btns { gap: 8px; }
+        .record-btns button { font-size: 19px; letter-spacing: .02em; gap: 5px; }
+        .record-btns .count { padding: 2px 7px; font-size: 11.5px; }
+      }
       .record-btns .count { font-size: 12.8px; font-weight: 700; background: rgba(255,255,255,.25); border-radius: 999px; padding: 2px 9px; white-space: nowrap; flex: 0 0 auto; }
 
       /* ---------- ピン（専用版と同じ丸ピン） ---------- */
@@ -213,6 +258,7 @@
       }
       .pin-met { background: #1d7a4f; }
       .pin-away { background: #d97706; }
+      .pin-revisit { background: #1e5aa8; font-size: 16px; font-weight: 900; }
       .pin-banned { background: #b3352b; border-radius: 8px; font-size: 17px; }
       .pin-ref { background: #5f6a63; width: 26px; height: 26px; font-size: 18px; }
       .pin-sel {
@@ -280,6 +326,7 @@
       }
       .badge.met { background: var(--met); }
       .badge.away { background: var(--away); }
+      .badge.revisit { background: var(--revisit); }
       .badge.banned { background: var(--banned); }
       .badge.ref { background: var(--ref); }
       .badge.est { background: #7c5c00; }
@@ -334,6 +381,7 @@
       .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
       .btn.met { background: var(--met); border-color: var(--met); color: #fff; }
       .btn.away { background: var(--away); border-color: var(--away); color: #fff; }
+      .btn.revisit { background: var(--revisit); border-color: var(--revisit); color: #fff; }
       .btn.danger { background: transparent; border-color: var(--banned); color: var(--banned); }
       .btn.block { width: 100%; justify-content: center; }
       .btn:disabled { opacity: .5; }
@@ -344,12 +392,19 @@
       .note { font-size: 12.8px; color: var(--ink-soft); line-height: 1.7; }
       .note li { margin: 3px 0; }
 
-      /* トースト */
+      /* トースト
+         以前は left:50% + translateX(-50%) で中央寄せしていたが、幅が自動の
+         fixed要素は「leftの位置から画面右端までの残り幅（約50vw）」までしか
+         広がれないため、文字が1〜2文字ずつ折り返して縦に膨らみ、角丸999pxと
+         相まって巨大な円形に見えてしまう不具合があった。
+         left/right:0 + margin:auto + width:fit-content で正しく中央寄せし、
+         角丸は複数行でも膨らまない値にする */
       #toast {
-        position: fixed; z-index: 1200; left: 50%; transform: translateX(-50%);
-        bottom: 170px; max-width: min(92vw, 480px);
-        background: #20291f; color: #fff; border-radius: 999px;
-        padding: 11px 20px; font-size: 14.4px; font-weight: 700; text-align: center;
+        position: fixed; z-index: 1200; left: 0; right: 0; margin: 0 auto;
+        bottom: 170px; width: fit-content; max-width: 92vw;
+        background: #20291f; color: #fff; border-radius: 14px;
+        padding: 11px 18px; font-size: 14.4px; font-weight: 700; text-align: center;
+        line-height: 1.55; overflow-wrap: break-word;
         box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .25s;
       }
       #toast.show { opacity: 1; }
@@ -387,11 +442,13 @@
     </header>
 
     <div id="baseSwitch" role="group" aria-label="地図の表示切替">
-      <button type="button" data-base="std" aria-pressed="true">標準</button>
-      <button type="button" data-base="hybrid" aria-pressed="false">航空写真＋地名</button>
-      <button type="button" data-base="sat" aria-pressed="false">航空写真</button>
-      <button type="button" data-base="gsiStd" aria-pressed="false">地理院地図</button>
+      <button type="button" data-base="gsiStd" aria-pressed="true">地理院地図</button>
       <button type="button" data-base="gsiPhoto" aria-pressed="false">地理院航空写真</button>
+    </div>
+
+    <div id="modeSwitch" role="group" aria-label="表示モード切替">
+      <button type="button" data-mode="all" aria-pressed="true">すべて表示</button>
+      <button type="button" data-mode="revisit" aria-pressed="false">再訪問のみ</button>
     </div>
 
     <div id="moveBar" hidden>
@@ -420,6 +477,7 @@
       <div class="record-btns">
         <button id="btnMet" type="button">会えた <span class="count" id="cntMet">0</span></button>
         <button id="btnAway" type="button">留守 <span class="count" id="cntAway">0</span></button>
+        <button id="btnRevisit" type="button">再訪問 <span class="count" id="cntRevisit">0</span></button>
       </div>
     </footer>
 
@@ -433,6 +491,7 @@
       <div class="chips" id="listFilter">
         <button type="button" data-filter="all" aria-pressed="true">すべて</button>
         <button type="button" data-filter="away" aria-pressed="false">留守のみ</button>
+        <button type="button" data-filter="revisit" aria-pressed="false">再訪問のみ</button>
         <button type="button" data-filter="today" aria-pressed="false">今日</button>
       </div>
       <div class="bulk-box" id="bulkDeleteBox">
@@ -493,7 +552,8 @@
         <li>訪問先では下の「会えた」「留守」を押すだけで、現在地に記録されます。</li>
         <li>地図をタップ（または長押し）すると、その家を選んで記録できます。記録済みのピンをタップすると、その家の記録が開きます。</li>
         <li>同じ家（現在地記録は約30m以内）は新しいピンにならず、訪問回数が増えます。</li>
-        <li>航空写真に切り替えると、屋根の形で家を一軒ずつ見分けられます。「地理院地図」「地理院航空写真」は国土地理院の地図（地理院タイル）です。日本の住宅地では地理院航空写真の方が家を一軒ずつ見分けやすい場合があります。</li>
+        <li>地図は「地理院地図」と「地理院航空写真」（国土地理院の地理院タイル）の2種類です。地理院航空写真に切り替えると、屋根の形で家を一軒ずつ見分けられます。</li>
+        <li>「再訪問」で記録した家は、青い「再」ピンで表示されます。上部の「再訪問のみ」を押すと、再訪問ピンだけが地図に出ます。「すべて表示」で元に戻ります。再訪問は、家の詳細画面で「会えた」「留守」に変えると解除できます。</li>
       </ul>
 
       <h3 class="sec">データ</h3>
@@ -543,7 +603,10 @@
 
       var records = lsGet(LS_RECORDS, []);
       var refData = lsGet(LS_REF, { name: '', features: [] });
-      var settings = lsGet(LS_SETTINGS, { base: 'std', refVisible: true, center: null, zoom: null });
+      var settings = lsGet(LS_SETTINGS, { base: 'gsiStd', refVisible: true, center: null, zoom: null, revisitOnly: false });
+      // 旧ベースマップ（標準／航空写真など）が保存されていたら地理院地図にフォールバック
+      if (settings.base !== 'gsiStd' && settings.base !== 'gsiPhoto') settings.base = 'gsiStd';
+      if (typeof settings.revisitOnly !== 'boolean') settings.revisitOnly = false;
       /* 位置補正：レイヤー名＋ピン名＋住所をキーに、正しい位置を別に保存する。
          取り込みデータ自体とは別に持つので、KMLを取り込み直しても照合して再適用できる */
       var corrections = lsGet(LS_CORRECTIONS, {});
@@ -593,7 +656,7 @@
         return (d.getMonth() + 1) + '/' + d.getDate() + '（' + WDAY[d.getDay()] + '）' +
           String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
       }
-      function statusLabel(s) { return s === 'met' ? '会えた' : '留守'; }
+      function statusLabel(s) { return s === 'met' ? '会えた' : (s === 'revisit' ? '再訪問' : '留守'); }
 
       var toastTimer = null;
       function toast(msg) {
@@ -674,28 +737,14 @@
         map.attributionControl.setPrefix('');
         map.setView(center, zoom);
 
-        var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 21, maxNativeZoom: 19, attribution: '© OpenStreetMap contributors'
-        });
-        var sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-          maxZoom: 21, maxNativeZoom: 18, attribution: 'Imagery © Esri, Maxar, Earthstar Geographics'
-        });
         var gsiStd = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', {
           maxZoom: 21, maxNativeZoom: 18, attribution: '地理院タイル'
         });
         var gsiPhoto = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg', {
           maxZoom: 21, maxNativeZoom: 18, attribution: '地理院タイル'
         });
-        labelLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
-          maxZoom: 21, maxNativeZoom: 18, pane: 'shadowPane'
-        });
-        var roads = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
-          maxZoom: 21, maxNativeZoom: 18, pane: 'shadowPane'
-        });
-        labelLayer._roads = roads;
-        baseLayers = { std: osm, sat: sat, hybrid: sat, gsiStd: gsiStd, gsiPhoto: gsiPhoto };
-        baseLayers[settings.base in baseLayers ? settings.base : 'std'].addTo(map);
-        if (settings.base === 'hybrid') { labelLayer.addTo(map); roads.addTo(map); }
+        baseLayers = { gsiStd: gsiStd, gsiPhoto: gsiPhoto };
+        baseLayers[settings.base in baseLayers ? settings.base : 'gsiStd'].addTo(map);
 
         pinLayer = L.layerGroup().addTo(map);
         refLayer = L.layerGroup().addTo(map);
@@ -715,13 +764,12 @@
       }
 
       function setBase(name) {
+        if (!(name in baseLayers)) name = 'gsiStd';
         settings.base = name; saveSettings();
         Object.keys(baseLayers).forEach(function (k) {
           if (baseLayers[k] && map.hasLayer(baseLayers[k]) && k !== name) map.removeLayer(baseLayers[k]);
         });
-        if (labelLayer && map.hasLayer(labelLayer)) { map.removeLayer(labelLayer); map.removeLayer(labelLayer._roads); }
         baseLayers[name].addTo(map);
-        if (name === 'hybrid') { labelLayer.addTo(map); labelLayer._roads.addTo(map); }
         var btns = document.querySelectorAll('#baseSwitch button');
         btns.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.base === name ? 'true' : 'false'); });
       }
@@ -729,6 +777,23 @@
         b.addEventListener('click', function () { setBase(b.dataset.base); });
         if (b.dataset.base === settings.base) b.setAttribute('aria-pressed', 'true');
         else b.setAttribute('aria-pressed', 'false');
+      });
+
+      /* 表示モード：再訪問のみ */
+      function setRevisitOnly(on) {
+        settings.revisitOnly = !!on; saveSettings();
+        document.querySelectorAll('#modeSwitch button').forEach(function (b) {
+          b.setAttribute('aria-pressed', (b.dataset.mode === 'revisit') === !!on ? 'true' : 'false');
+        });
+        renderAll();
+      }
+      document.querySelectorAll('#modeSwitch button').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var on = b.dataset.mode === 'revisit';
+          setRevisitOnly(on);
+          toast(on ? '再訪問のみを表示します' : 'すべて表示します');
+        });
+        b.setAttribute('aria-pressed', (b.dataset.mode === 'revisit') === !!settings.revisitOnly ? 'true' : 'false');
       });
 
       /* ============ 描画 ============ */
@@ -743,9 +808,10 @@
         pinLayer.clearLayers();
         hitTargets = hitTargets.filter(function (h) { return h.kind !== 'record'; });
         records.forEach(function (r) {
+          if (settings.revisitOnly && r.status !== 'revisit') return;
           var icon = r.status === 'met'
             ? pinIcon('pin-met', '✓', 34)
-            : pinIcon('pin-away', '留', 34);
+            : (r.status === 'revisit' ? pinIcon('pin-revisit', '再', 34) : pinIcon('pin-away', '留', 34));
           var m = L.marker([r.lat, r.lng], { icon: icon });
           m.on('click', function () { selectRecord(r.id, true); });
           m.addTo(pinLayer);
@@ -759,6 +825,7 @@
         refMarkers = {};
         hitTargets = hitTargets.filter(function (h) { return h.kind !== 'ref'; });
         if (!settings.refVisible) return;
+        if (settings.revisitOnly) return;
         refData.features.forEach(function (f) {
           if (f.kind === 'point') {
             // 専用版と同じ表示：訪問禁止は赤い角丸四角の✕、
@@ -980,21 +1047,11 @@
 
       function recordWithChecks(target, status, opts) {
         opts = opts || {};
-        var banned = nearestBanned(target.lat, target.lng, 30);
-        var done = function () {
-          var rec = applyRecord(target, status, opts);
-          toast(statusLabel(status) + ' で記録しました（' + (rec.name || '名称未設定の家') + '・' + rec.visits + '回目）');
-          if (opts.keepSelectionRecordId) {
-            selection = { type: 'record', id: rec.id, lat: rec.lat, lng: rec.lng };
-            renderSelection();
-          }
-        };
-        if (banned && !opts.fromBanned) {
-          showConfirm('訪問禁止の家の近くです',
-            '約30m以内に訪問禁止の地点（' + (banned.name || '名称なし') + '）があります。それでも記録しますか？',
-            '記録する').then(function (ok) { if (ok) done(); });
-        } else {
-          done();
+        var rec = applyRecord(target, status, opts);
+        toast(statusLabel(status) + ' で記録しました（' + (rec.name || '名称未設定の家') + '・' + rec.visits + '回目）');
+        if (opts.keepSelectionRecordId) {
+          selection = { type: 'record', id: rec.id, lat: rec.lat, lng: rec.lng };
+          renderSelection();
         }
       }
 
@@ -1036,12 +1093,14 @@
       function setRecordBtnsBusy(busy) {
         $('btnMet').disabled = busy;
         $('btnAway').disabled = busy;
+        var br = $('btnRevisit'); if (br) br.disabled = busy;
         $('recordHint').textContent = busy ? '現在地を取得しています…' :
           (selection ? '選択中の家に記録します' : '現在地に記録します（家をタップで選択も可）');
       }
 
       $('btnMet').addEventListener('click', function () { recordMain('met'); });
       $('btnAway').addEventListener('click', function () { recordMain('away'); });
+      $('btnRevisit').addEventListener('click', function () { recordMain('revisit'); });
 
       function showMyLoc() {
         if (!myPos || !map) return;
@@ -1067,15 +1126,16 @@
         var met = 0, away = 0, wait = 0;
         records.forEach(function (r) {
           r.history.forEach(function (h) {
-            if (isToday(h.ts)) { if (h.status === 'met') met++; else away++; }
+            if (isToday(h.ts)) { if (h.status === 'met') met++; else if (h.status === 'away') away++; }
           });
-          if (r.status === 'away') wait++;
+          if (r.status === 'revisit') wait++;
         });
         $('statMet').textContent = met;
         $('statAway').textContent = away;
         $('statWait').textContent = wait;
         $('cntMet').textContent = met;
         $('cntAway').textContent = away;
+        var cr = $('cntRevisit'); if (cr) cr.textContent = wait;
       }
 
       /* ============ シート開閉 ============ */
@@ -1165,6 +1225,7 @@
         var body = $('listBody');
         var items = records.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; });
         if (listFilter === 'away') items = items.filter(function (r) { return r.status === 'away'; });
+        if (listFilter === 'revisit') items = items.filter(function (r) { return r.status === 'revisit'; });
         if (listFilter === 'today') items = items.filter(function (r) { return r.history.some(function (h) { return isToday(h.ts); }); });
         $('listCount').textContent = '（' + items.length + '件）';
         if (!items.length) {
@@ -1209,7 +1270,9 @@
           '　訪問 ' + r.visits + '回 ・ 最終訪問 ' + fmtDate(r.updatedAt) + '</p>' +
           '<div class="btn-row">' +
           '<button class="btn met" type="button" id="dRecMet">会えたで記録</button>' +
-          '<button class="btn away" type="button" id="dRecAway">留守で記録</button></div>' +
+          '<button class="btn away" type="button" id="dRecAway">留守で記録</button>' +
+          '<button class="btn revisit" type="button" id="dRecRevisit">再訪問で記録</button></div>' +
+          '<p class="note">「再訪問で記録」すると、この家は青い「再」ピンになります。再訪問をやめるときは、下の「最新の結果を変更」で「会えた」か「留守」に変えてください。</p>' +
           '<div class="field"><label for="dName">世帯名・目印</label>' +
           '<input id="dName" type="text" value="' + esc(r.name) + '" placeholder="例：田中さん宅、青い屋根の家" /></div>' +
           '<div class="field"><label for="dMemo">メモ</label>' +
@@ -1218,7 +1281,9 @@
           '<h3 class="sec">最新の結果を変更</h3>' +
           '<div class="btn-row">' +
           '<button class="btn" type="button" id="dSetMet">会えたに変更</button>' +
-          '<button class="btn" type="button" id="dSetAway">留守に変更</button></div>' +
+          '<button class="btn" type="button" id="dSetAway">留守に変更</button>' +
+          '<button class="btn" type="button" id="dSetRevisit">再訪問に変更</button></div>' +
+          '<p class="note">再訪問中の家を「会えた」または「留守」に変更すると、再訪問は解除されます。</p>' +
           '<h3 class="sec">場所</h3>' +
           '<div class="btn-row">' +
           '<a class="btn" href="' + mapsUrl(r.lat, r.lng) + '" target="_blank" rel="noopener">Googleマップで開く</a>' +
@@ -1236,6 +1301,10 @@
           recordWithChecks({ lat: r.lat, lng: r.lng }, 'away', { recordId: r.id });
           openRecordDetail(r.id);
         });
+        $('dRecRevisit').addEventListener('click', function () {
+          recordWithChecks({ lat: r.lat, lng: r.lng }, 'revisit', { recordId: r.id });
+          openRecordDetail(r.id);
+        });
         $('dSave').addEventListener('click', function () {
           r.name = $('dName').value.trim();
           r.memo = $('dMemo').value.trim();
@@ -1246,6 +1315,7 @@
         });
         $('dSetMet').addEventListener('click', function () { changeLatest(r, 'met'); });
         $('dSetAway').addEventListener('click', function () { changeLatest(r, 'away'); });
+        $('dSetRevisit').addEventListener('click', function () { changeLatest(r, 'revisit'); });
         $('dDelete').addEventListener('click', function () {
           showConfirm('記録を削除しますか', '「' + (r.name || '名称未設定の家') + '」の記録を削除します。元に戻せません。', '削除する')
             .then(function (ok) {
@@ -1285,7 +1355,8 @@
           '<h3 class="sec">この場所で記録</h3>' +
           '<div class="btn-row">' +
           '<button class="btn met" type="button" id="rRecMet">会えたで記録</button>' +
-          '<button class="btn away" type="button" id="rRecAway">留守で記録</button></div>' +
+          '<button class="btn away" type="button" id="rRecAway">留守で記録</button>' +
+          '<button class="btn revisit" type="button" id="rRecRevisit">再訪問で記録</button></div>' +
           '<h3 class="sec">種類の変更</h3>' +
           '<p class="note">取り込んだ元のマイマップは変わりません。このアプリ内の表示だけが変わります。</p>' +
           '<div class="btn-row">' +
@@ -1305,6 +1376,10 @@
         });
         $('rRecAway').addEventListener('click', function () {
           recordWithChecks({ lat: f.lat, lng: f.lng }, 'away', { radius: 10, name: f.name || '', fromBanned: !!f.banned, keepSelectionRecordId: true });
+          closeSheets();
+        });
+        $('rRecRevisit').addEventListener('click', function () {
+          recordWithChecks({ lat: f.lat, lng: f.lng }, 'revisit', { radius: 10, name: f.name || '', fromBanned: !!f.banned, keepSelectionRecordId: true });
           closeSheets();
         });
         $('rSetNormal').addEventListener('click', function () {
