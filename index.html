@@ -484,7 +484,9 @@
       </div>
     </div>
 
-    <input type="file" id="kmlFile" accept=".kml,.kmz,application/vnd.google-earth.kml+xml" hidden />
+    <!-- iOSのファイル選択で .kml がグレーアウトして選べなくなるため、acceptで種類を制限しない。
+         選ばれたファイルがKML/KMZかどうかは、拡張子ではなく内容で判定する -->
+    <input type="file" id="kmlFile" hidden />
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -1626,8 +1628,13 @@
         var reader = new FileReader();
         reader.onload = function () {
           var buf = reader.result;
+          if (!buf || !buf.byteLength) {
+            showReport('このファイルは取り込めません', '選んだファイル「' + file.name + '」が空でした。\n\nGoogleマイマップで「KML/KMZにエクスポート」して書き出したファイル（.kml または .kmz）を選んでください。');
+            return;
+          }
           var head = new Uint8Array(buf.slice(0, 2));
-          var isZip = /\.kmz$/i.test(file.name) || (head[0] === 0x50 && head[1] === 0x4B);
+          // 拡張子ではなく中身で判定する：ZIP形式（マジックバイト PK）ならKMZとして扱う
+          var isZip = (head[0] === 0x50 && head[1] === 0x4B);
           if (isZip) {
             // KMZ（ZIP形式）の中のKMLを取り出す
             if (typeof JSZip === 'undefined') {
@@ -1640,18 +1647,35 @@
               zip.forEach(function (path, entry) {
                 if (!entry.dir && /\.kml$/i.test(path) && (!kmlEntry || /doc\.kml$/i.test(path))) kmlEntry = entry;
               });
-              if (!kmlEntry) { toast('KMZの中にKMLが見つかりませんでした'); return null; }
+              if (!kmlEntry) {
+                showReport('このファイルは取り込めません', '選んだファイル「' + file.name + '」はZIP形式でしたが、中にKMLファイルが見つかりませんでした。\n\nGoogleマイマップで「KML/KMZにエクスポート」して書き出したファイル（.kml または .kmz）を選んでください。');
+                return null;
+              }
               return kmlEntry.async('string');
             }).then(function (text) {
-              if (text) importKmlText(text, baseName);
+              if (!text) return;
+              if (!/<kml[\s>]/i.test(String(text).replace(/^\uFEFF/, ''))) {
+                showReport('このファイルは取り込めません', '選んだファイル「' + file.name + '」の中身がKML形式ではありませんでした。\n\nGoogleマイマップで「KML/KMZにエクスポート」して書き出したファイル（.kml または .kmz）を選んでください。');
+                return;
+              }
+              importKmlText(text, baseName);
             }).catch(function () { toast('KMZを読めませんでした'); });
             return;
           }
+          // テキストとして読んだ内容がKMLかどうかを、拡張子ではなく中身（<kml>タグ）で判定する
+          var handleKmlText = function (text) {
+            var t = String(text || '').replace(/^\uFEFF/, '');
+            if (!t.trim() || !/<kml[\s>]/i.test(t)) {
+              showReport('このファイルは取り込めません', '選んだファイル「' + file.name + '」は、KML／KMZ形式ではありませんでした。\n\n写真やPDFなど、別のファイルが選ばれている可能性があります。Googleマイマップで「KML/KMZにエクスポート」して書き出したファイル（.kml または .kmz）を選んでください。');
+              return;
+            }
+            importKmlText(text, baseName);
+          };
           if (window.TextDecoder) {
-            importKmlText(new TextDecoder('utf-8').decode(buf), baseName);
+            handleKmlText(new TextDecoder('utf-8').decode(buf));
           } else {
             var r2 = new FileReader();
-            r2.onload = function () { importKmlText(String(r2.result || ''), baseName); };
+            r2.onload = function () { handleKmlText(String(r2.result || '')); };
             r2.onerror = function () { toast('ファイルを読めませんでした'); };
             r2.readAsText(file);
           }
