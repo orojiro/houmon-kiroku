@@ -465,6 +465,8 @@
     <div id="baseSwitch" role="group" aria-label="地図の表示切替">
       <button type="button" data-base="gsiStd" aria-pressed="true">地理院地図</button>
       <button type="button" data-base="gsiPhoto" aria-pressed="false">地理院航空写真</button>
+      <button type="button" data-base="mapbox" aria-pressed="false">Mapbox</button>
+      <button type="button" data-base="mapboxSat" aria-pressed="false">Mapbox航空写真</button>
     </div>
 
     <div id="modeSwitch" role="group" aria-label="表示モード切替">
@@ -573,7 +575,7 @@
         <li>訪問先では下の「会えた」「留守」を押すだけで、現在地に記録されます。</li>
         <li>地図をタップ（または長押し）すると、その家を選んで記録できます。記録済みのピンをタップすると、その家の記録が開きます。</li>
         <li>同じ家（現在地記録は約30m以内）は新しいピンにならず、訪問回数が増えます。</li>
-        <li>地図は「地理院地図」と「地理院航空写真」（国土地理院の地理院タイル）の2種類です。地理院航空写真に切り替えると、屋根の形で家を一軒ずつ見分けられます。</li>
+        <li>地図は「地理院地図」「地理院航空写真」（国土地理院の地理院タイル）と、「Mapbox」「Mapbox航空写真」の4種類です。航空写真に切り替えると、屋根の形で家を一軒ずつ見分けられます。</li>
         <li>「再訪問」で記録した家は、青い「再」ピンで表示されます。上部の「再訪問のみ」を押すと、再訪問ピンだけが地図に出ます。「すべて表示」で元に戻ります。再訪問は、家の詳細画面で「会えた」「留守」に変えると解除できます。</li>
       </ul>
 
@@ -626,7 +628,8 @@
       var refData = lsGet(LS_REF, { name: '', features: [] });
       var settings = lsGet(LS_SETTINGS, { base: 'gsiStd', refVisible: true, center: null, zoom: null, revisitOnly: false });
       // 旧ベースマップ（標準／航空写真など）が保存されていたら地理院地図にフォールバック
-      if (settings.base !== 'gsiStd' && settings.base !== 'gsiPhoto') settings.base = 'gsiStd';
+      if (settings.base !== 'gsiStd' && settings.base !== 'gsiPhoto' &&
+          settings.base !== 'mapbox' && settings.base !== 'mapboxSat') settings.base = 'gsiStd';
       if (typeof settings.revisitOnly !== 'boolean') settings.revisitOnly = false;
       /* 位置補正：レイヤー名＋ピン名＋住所をキーに、正しい位置を別に保存する。
          取り込みデータ自体とは別に持つので、KMLを取り込み直しても照合して再適用できる */
@@ -800,7 +803,17 @@
         var gsiPhoto = L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg', {
           maxZoom: 21, maxNativeZoom: 18, attribution: '地理院タイル'
         });
-        baseLayers = { gsiStd: gsiStd, gsiPhoto: gsiPhoto };
+        /* Mapbox（試し追加）：Leafletのまま Styles API のラスタータイルを使う。
+           tileSize:512 + zoomOffset:-1 で高解像度表示にする */
+        var MB_TOKEN = 'pk.eyJ1Ijoib3JvamlybyIsImEiOiJjbXg2NDl1djgwMDN1MnhvdXpmcmM2ZmluIn0.aArUJSk_DClvuXmjWtJCNQ';
+        var MB_ATTR = '© <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener">Mapbox</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+        var mapbox = L.tileLayer('https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/{z}/{x}/{y}?access_token=' + MB_TOKEN, {
+          maxZoom: 21, tileSize: 512, zoomOffset: -1, attribution: MB_ATTR
+        });
+        var mapboxSat = L.tileLayer('https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/tiles/{z}/{x}/{y}?access_token=' + MB_TOKEN, {
+          maxZoom: 21, tileSize: 512, zoomOffset: -1, attribution: MB_ATTR
+        });
+        baseLayers = { gsiStd: gsiStd, gsiPhoto: gsiPhoto, mapbox: mapbox, mapboxSat: mapboxSat };
         baseLayers[settings.base in baseLayers ? settings.base : 'gsiStd'].addTo(map);
 
         pinLayer = L.layerGroup().addTo(map);
