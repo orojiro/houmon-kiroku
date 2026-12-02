@@ -171,26 +171,19 @@
       #btnAway { background: var(--away); }
       .record-btns .count { font-size: .8rem; font-weight: 700; background: rgba(255,255,255,.25); border-radius: 999px; padding: 2px 9px; }
 
-      /* ---------- ピン ---------- */
+      /* ---------- ピン（専用版と同じ丸ピン） ---------- */
       .pin-wrap { background: transparent; border: 0; }
       .pin {
-        width: 36px; height: 36px; border-radius: 50% 50% 50% 6px;
-        transform: rotate(-45deg); border: 2.5px solid #fff;
-        box-shadow: 0 2px 7px rgba(0,0,0,.4);
-        display: grid; place-items: center;
+        width: 34px; height: 34px; border-radius: 50%;
+        border: 2.5px solid #fff;
+        box-shadow: 0 1px 5px rgba(0,0,0,.45);
+        display: flex; align-items: center; justify-content: center;
+        color: #fff; font-weight: 700; font-size: 15px; line-height: 1;
       }
-      .pin > * { transform: rotate(45deg); color: #fff; font-weight: 900; }
-      .pin svg { width: 19px; height: 19px; }
-      .pin-met { background: var(--met); }
-      .pin-away { background: var(--away); }
-      .pin-away > * { font-size: 14px; }
-      .pin-banned { background: var(--banned); border-radius: 50%; transform: none; width: 32px; height: 32px; }
-      .pin-banned > * { transform: none; font-size: 17px; }
-      .pin-ref {
-        background: var(--ref); width: 24px; height: 24px; border-width: 2px;
-        border-radius: 50% 50% 50% 4px;
-      }
-      .pin-ref svg { width: 13px; height: 13px; }
+      .pin-met { background: #1d7a4f; }
+      .pin-away { background: #d97706; }
+      .pin-banned { background: #b3352b; border-radius: 8px; font-size: 17px; }
+      .pin-ref { background: #5f6a63; width: 26px; height: 26px; font-size: 18px; }
       .pin-sel {
         width: 30px; height: 30px; border-radius: 50%;
         border: 3px solid var(--brand); background: rgba(255,255,255,.35);
@@ -207,20 +200,15 @@
         background: #1b74e4; border: 3px solid #fff; box-shadow: 0 0 0 5px rgba(27,116,228,.3);
       }
 
-      /* 区域番号などのラベル（線・範囲の中央に常時表示） */
-      .leaflet-tooltip.area-tip {
-        background: rgba(255,255,255,.93); border: 1.5px solid #2b6cb0; color: #173a5e;
-        font-weight: 800; font-size: .85rem; line-height: 1.3; padding: 2px 10px;
-        border-radius: 999px; box-shadow: 0 1px 5px rgba(0,0,0,.35);
-      }
-      .leaflet-tooltip.area-tip::before { display: none; }
-
-      /* 区域番号ラベル（「区域番号」レイヤーの地点・範囲の代表点に置く） */
+      /* 区域番号ラベル（専用版と同じ、番号だけの青いピル。
+         「区域番号」レイヤーの地点・範囲の代表点に置く） */
       .area-label {
         transform: translate(-50%, -50%);
-        background: rgba(255,255,255,.93); border: 1.5px solid #2b6cb0; color: #173a5e;
-        font-weight: 800; font-size: .85rem; line-height: 1.3; padding: 2px 10px;
-        border-radius: 999px; box-shadow: 0 1px 5px rgba(0,0,0,.35);
+        background: #2f6fb2; color: #fff; border: 2.5px solid #fff;
+        min-width: 30px; height: 24px; padding: 0 7px; border-radius: 8px;
+        font-weight: 700; font-size: 12px; letter-spacing: .02em; line-height: 1;
+        display: inline-flex; align-items: center; justify-content: center;
+        box-shadow: 0 1px 5px rgba(0,0,0,.45);
         white-space: nowrap; text-align: center; cursor: pointer;
       }
 
@@ -446,7 +434,7 @@
       </div>
 
       <h3 class="sec">マイマップの取り込み</h3>
-      <p class="note">Googleマイマップで ⋮ メニュー →「KML/KMZにエクスポート」で書き出したファイル（KML / KMZ どちらでも可）を取り込むと、区域割の線・範囲と訪問禁止の家が地図に重なって表示されます。「区域番号」レイヤーの地点・範囲は、番号がその場所にラベルで常時表示されます（境界線などの線には名前ラベルは付きません）。訪問禁止・訪問注意は、名前・説明・レイヤー名の文字と、ピンの色（赤）から自動判定します。判定から漏れた場合は、下のレイヤー別内訳からレイヤー全体をまとめて訪問禁止にできます。マイマップで住所だけを登録した家は、書き出したファイルに座標が入っていません。その場合は国土地理院の住所検索で住所から位置を補完して取り込みます（件数が多いと少し時間がかかります）。補完したピンは推定位置で、ピンの詳細に「住所から推定」と表示されます。位置がずれていたら、そのピンの詳細から「位置を直す」で正しい場所へ動かせます。直した位置は保存され、取り込み直しても自動で当て直されます。</p>
+      <p class="note">Googleマイマップで ⋮ メニュー →「KML/KMZにエクスポート」で書き出したファイル（KML / KMZ どちらでも可）を取り込むと、区域割の線・範囲と訪問禁止の家が地図に重なって表示されます。「区域番号」レイヤーの地点・範囲は、番号だけの青いラベルで常時表示されます（境界線などの線には名前ラベルは付きません）。訪問禁止・訪問注意は、レイヤー名・名前・説明に「禁止」「訪問注意」「お断り」などの文字が入っている地点だけを自動判定します。ピンの色では判定しないので、集合住宅のような通常のレイヤーは、マイマップで赤いピンを使っていても訪問禁止にはなりません。判定から漏れた場合は、地点の詳細で1件ずつ直せるほか、下のレイヤー別内訳からレイヤー全体をまとめて訪問禁止にできます。すでに取り込み済みのデータも、開いたときに新しい判定で自動で直します（手で変更した地点はそのまま保持されます）。マイマップで住所だけを登録した家は、書き出したファイルに座標が入っていません。その場合は国土地理院の住所検索で住所から位置を補完して取り込みます（件数が多いと少し時間がかかります）。補完したピンは推定位置で、ピンの詳細に「住所から推定」と表示されます。位置がずれていたら、そのピンの詳細から「位置を直す」で正しい場所へ動かせます。直した位置は保存され、取り込み直しても自動で当て直されます。</p>
       <div class="btn-row">
         <button class="btn primary" id="btnImportFile" type="button">KMLファイルを選ぶ</button>
       </div>
@@ -617,14 +605,12 @@
       var hitTargets = []; // {lat, lng, sel}
       var myPos = null;
 
-      var ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.2 5L20 6.5"/></svg>';
-      var ICON_HOUSE = '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z"/></svg>';
-
-      function pinIcon(cls, inner) {
+      /* 専用版と同じ丸ピン。bg はマイマップで付けたピンの色（参考ピンの色づけ用） */
+      function pinIcon(cls, inner, size, bg) {
         return L.divIcon({
           className: 'pin-wrap',
-          html: '<div class="pin ' + cls + '"><span>' + inner + '</span></div>',
-          iconSize: [36, 36], iconAnchor: [18, 34]
+          html: '<div class="pin ' + cls + '"' + (bg ? ' style="background:' + esc(bg) + '"' : '') + '><span>' + inner + '</span></div>',
+          iconSize: [size, size], iconAnchor: [size / 2, size / 2]
         });
       }
 
@@ -636,9 +622,15 @@
           iconSize: [0, 0], iconAnchor: [0, 0]
         });
       }
-      /* 「区域番号」レイヤーの地点かどうか（番号ラベルで表示する対象） */
-      function isAreaNumberPoint(f) {
-        return !!f.name && !!f.layer && f.layer.indexOf('区域') !== -1;
+      /* 「区域番号」レイヤーの地点・範囲につける番号（名前の先頭の数字。専用版と同じ判定）。
+         名前が「90 久保満希子 3/3まで」のような形でも番号だけを取り出す。
+         番号が取れない地点は通常の参考ピンとして表示する */
+      function areaNumberText(f) {
+        if (!f || !f.layer || f.layer.indexOf('区域番号') === -1) return null;
+        var t = (f.name || '').trim();
+        var m = t.match(/^(\d{1,3})(?:\s|$)/);
+        if (m) return m[1];
+        return /^\d{1,3}$/.test(t) ? t : null;
       }
 
       function initMap() {
@@ -718,8 +710,8 @@
         hitTargets = hitTargets.filter(function (h) { return h.kind !== 'record'; });
         records.forEach(function (r) {
           var icon = r.status === 'met'
-            ? pinIcon('pin-met', ICON_CHECK)
-            : pinIcon('pin-away', '留');
+            ? pinIcon('pin-met', '✓', 34)
+            : pinIcon('pin-away', '留', 34);
           var m = L.marker([r.lat, r.lng], { icon: icon });
           m.on('click', function () { selectRecord(r.id, true); });
           m.addTo(pinLayer);
@@ -735,13 +727,15 @@
         if (!settings.refVisible) return;
         refData.features.forEach(function (f) {
           if (f.kind === 'point') {
-            // 「区域番号」レイヤーの地点は家のピンではなく番号ラベルで表示する。
-            // 訪問禁止のピンは従来どおり赤い✕ピンのまま。
+            // 専用版と同じ表示：訪問禁止は赤い角丸四角の✕、
+            // 「区域番号」レイヤーの地点は番号だけの青いラベル、
+            // それ以外はマイマップの色で色づけた小さい丸ピン。
+            var num = f.banned ? null : areaNumberText(f);
             var icon = f.banned
-              ? pinIcon('pin-banned', '✕')
-              : isAreaNumberPoint(f)
-                ? areaLabelIcon(f.name)
-                : pinIcon('pin-ref', ICON_HOUSE);
+              ? pinIcon('pin-banned', '✕', 34)
+              : num
+                ? areaLabelIcon(num)
+                : pinIcon('pin-ref', '•', 26, f.color || null);
             var m = L.marker([f.lat, f.lng], { icon: icon });
             (function (fid) {
               m.on('click', function () { selectRef(fid, true); });
@@ -750,20 +744,22 @@
             refMarkers[f.id] = m;
             hitTargets.push({ lat: f.lat, lng: f.lng, kind: 'ref', sel: { type: 'ref', id: f.id } });
           } else if (f.kind === 'line') {
-            // 境界線などの線は名前ラベルを付けず、線だけを描く
-            var ln = L.polyline(f.path, { color: '#2b6cb0', weight: 3, opacity: .85, bubblingMouseEvents: false });
+            // 境界線などの線は名前ラベルを付けず、線だけを描く。
+            // 色はマイマップで付けた色（なければ青）を使う
+            var ln = L.polyline(f.path, { color: f.color || '#2f6fb2', weight: 3, opacity: .9, bubblingMouseEvents: false });
             (function (fid) { ln.on('click', function () { openAreaDetail(fid); }); })(f.id);
             ln.addTo(refLayer);
           } else if (f.kind === 'polygon') {
             var pg = L.polygon(f.path, {
-              color: '#2b6cb0', weight: 2.5, opacity: .9,
-              fillColor: '#2b6cb0', fillOpacity: .12, bubblingMouseEvents: false
+              color: f.color || '#2f6fb2', weight: 3, opacity: .9,
+              fillColor: f.color || '#2f6fb2', fillOpacity: .16, bubblingMouseEvents: false
             });
             (function (fid) { pg.on('click', function () { openAreaDetail(fid); }); })(f.id);
             pg.addTo(refLayer);
-            // 範囲の名前（区域番号）は重心にラベルマーカーで常時表示する
-            if (f.name) {
-              L.marker(pg.getCenter(), { icon: areaLabelIcon(f.name), interactive: false }).addTo(refLayer);
+            // 「区域番号」レイヤーの範囲は、重心に番号だけのラベルを常時表示する
+            var pnum = areaNumberText(f);
+            if (pnum) {
+              L.marker(pg.getCenter(), { icon: areaLabelIcon(pnum), interactive: false }).addTo(refLayer);
             }
           }
         });
@@ -830,7 +826,7 @@
         if (!f || f.kind !== 'point' || !f.estimated) return;
         closeSheets();
         clearSelection();
-        var icon = f.banned ? pinIcon('pin-banned', '✕') : pinIcon('pin-ref', ICON_HOUSE);
+        var icon = f.banned ? pinIcon('pin-banned', '✕', 34) : pinIcon('pin-ref', '•', 26, f.color || null);
         var em = L.marker([f.lat, f.lng], { icon: icon, draggable: true, zIndexOffset: 1000 }).addTo(map);
         em.on('dragend', function () { /* 位置は保存時に読み取る */ });
         editing = { id: id, editMarker: em, origLat: f.lat, origLng: f.lng };
@@ -1278,10 +1274,10 @@
           closeSheets();
         });
         $('rSetNormal').addEventListener('click', function () {
-          f.banned = false; saveRef(); renderRef(); toast('通常の地点にしました'); openRefDetail(id);
+          f.banned = false; f.bannedManual = true; saveRef(); renderRef(); toast('通常の地点にしました'); openRefDetail(id);
         });
         $('rSetBanned').addEventListener('click', function () {
-          f.banned = true; saveRef(); renderRef(); toast('訪問禁止にしました'); openRefDetail(id);
+          f.banned = true; f.bannedManual = true; saveRef(); renderRef(); toast('訪問禁止にしました'); openRefDetail(id);
         });
         openSheet('detailSheet');
       }
@@ -1310,12 +1306,47 @@
       }
 
       /* ============ マイマップ取り込み（KML） ============ */
-      var BANNED_RE = /禁止|注意|立入|立ち入り|訪問不可|訪問拒否|接触禁止|拒否|お断り|ＮＧ|NG/;
+      /* 訪問禁止の自動判定（専用版と同じ）：レイヤー名・名前・説明の文字だけで判定し、
+         ピンの色では判定しない。以前は「赤いピン＝訪問禁止」も併用していたため、
+         マイマップで赤いピンを使っているだけの「集合住宅」レイヤーが丸ごと
+         訪問禁止（赤い✕）に化けていた。単独の「注意」も、説明文の注意書きに
+         引っかかって誤判定するので入れない（「要注意」「訪問注意」は対象に含む） */
+      var BANNED_RE = /禁止|立入|立ち入り|拒否|お断り|訪問不可|面会不可|来訪不可|要注意|訪問注意|トラブル|NG/;
+      function autoBanned(name, layer, desc) {
+        return BANNED_RE.test((name || '') + ' ' + (layer || '') + ' ' + (desc || ''));
+      }
+      /* すでに取り込み済みの保存データも、新しい判定で自動で直す。
+         ただし詳細画面やレイヤー一括で手で変更した地点（bannedManual）は保持する */
+      (function repairStoredBanned() {
+        var changed = false;
+        refData.features.forEach(function (f) {
+          if (f.kind !== 'point' || f.bannedManual) return;
+          var b = autoBanned(f.name, f.layer, f.desc);
+          if (!!f.banned !== b) { f.banned = b; changed = true; }
+        });
+        if (changed) saveRef();
+      })();
 
+      /* 説明文からHTMLを取り除いて素のテキストにする。
+         取り込むKMLは他人が作ったファイルのこともあるため、innerHTMLには
+         絶対に入れない（onerror等の細工でスクリプトが実行されてしまう）。
+         タグは文字列として除去し、実体参照はタグ除去の後に戻す
+         （戻した < > はただの文字で、表示側はすべて esc() を通す） */
       function stripHtml(s) {
-        var d = document.createElement('div');
-        d.innerHTML = s || '';
-        return (d.textContent || '').trim();
+        var t = String(s || '')
+          .replace(/<br\s*\/?>/gi, '\n')
+          .replace(/<\/(p|div|tr|li|table)>/gi, '\n')
+          .replace(/<[^>]*>/g, '')
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>')
+          .replace(/&quot;/g, '"')
+          .replace(/&apos;/g, "'")
+          .replace(/&#x([0-9a-fA-F]+);/g, function (_, h) { return String.fromCodePoint(parseInt(h, 16)); })
+          .replace(/&#(\d+);/g, function (_, n) { return String.fromCodePoint(Number(n)); })
+          .replace(/&amp;/g, '&')
+          .replace(/[ \t]+/g, ' ')
+          .replace(/\n{3,}/g, '\n\n');
+        return t.trim();
       }
       /* 名前空間付きタグ（kml:Placemark 等）でも探せるよう、接頭辞なしの名前で照合する */
       function lname(node) {
@@ -1353,30 +1384,32 @@
         }).filter(function (c) { return isFinite(c[0]) && isFinite(c[1]); });
       }
 
-      /* KMLの色（aabbggrr形式）が赤系かどうか */
-      function isRedColor(kmlColor) {
+      /* KMLの色（aabbggrr形式）を #rrggbb に変換する */
+      function kmlColorToHex(kmlColor) {
         var c = String(kmlColor || '').trim();
-        if (!/^[0-9a-fA-F]{8}$/.test(c)) return false;
-        var rr = parseInt(c.substr(6, 2), 16);
-        var gg = parseInt(c.substr(4, 2), 16);
-        var bb = parseInt(c.substr(2, 2), 16);
-        return rr >= 180 && gg <= 110 && bb <= 110;
+        if (!/^[0-9a-fA-F]{8}$/.test(c)) return '';
+        return ('#' + c.substr(6, 2) + c.substr(4, 2) + c.substr(2, 2)).toLowerCase();
       }
+      /* スタイルから表示用の色を取り出す。色はピンの色づけと線・範囲の色にだけ使い、
+         訪問禁止の判定には使わない（専用版と同じ） */
       function parseStyleEl(styleEl) {
-        var out = { color: '', icon: '', red: false };
+        var out = { color: '', icon: '', hex: '', lineHex: '', polyHex: '' };
         if (!styleEl) return out;
         var iconStyle = descByTag(styleEl, 'IconStyle')[0];
         if (iconStyle) out.color = directText(iconStyle, 'color');
+        var lineStyle = descByTag(styleEl, 'LineStyle')[0];
+        if (lineStyle) out.lineHex = kmlColorToHex(directText(lineStyle, 'color'));
+        var polyStyle = descByTag(styleEl, 'PolyStyle')[0];
+        if (polyStyle) out.polyHex = kmlColorToHex(directText(polyStyle, 'color'));
         var iconEl = descByTag(styleEl, 'Icon')[0];
         if (iconEl) out.icon = directText(iconEl, 'href');
-        out.red = isRedColor(out.color);
+        out.hex = kmlColorToHex(out.color);
         // マイマップのスタイルIDには色がRGBで埋め込まれる（例 icon-1522-DB4436）
         var idm = String(styleEl.getAttribute('id') || '').match(/-([0-9a-fA-F]{6})(?:-|$)/);
         if (idm) {
-          var rr = parseInt(idm[1].substr(0, 2), 16);
-          var gg = parseInt(idm[1].substr(2, 2), 16);
-          var bb = parseInt(idm[1].substr(4, 2), 16);
-          if (rr >= 180 && gg <= 110 && bb <= 110) out.red = true;
+          if (!out.hex) out.hex = ('#' + idm[1]).toLowerCase();
+          if (!out.lineHex) out.lineHex = out.hex;
+          if (!out.polyHex) out.polyHex = out.hex;
         }
         return out;
       }
@@ -1424,7 +1457,7 @@
           var id = String(styleUrl || '').replace(/^#/, '');
           var guard = 0;
           while (id && styleMaps[id] && guard < 5) { id = styleMaps[id]; guard++; }
-          return styleMap[id] || { color: '', icon: '', red: false };
+          return styleMap[id] || { color: '', icon: '', hex: '', lineHex: '', polyHex: '' };
         }
         // NetworkLink（レイヤー別KMLへのリンク。マイマップのリンク取り込みでは本体がここに入る）
         var links = [];
@@ -1458,14 +1491,14 @@
             if (ln === 'Folder' || ln === 'Document') { layer = directText(node, 'name'); break; }
             node = node.parentNode;
           }
-          // 訪問禁止の判定：文字情報に加えて、ピンの色（赤）も使う
+          // 訪問禁止の判定は文字情報だけ（ピンの色は表示にだけ使う）
           var style = resolveStyle(directText(pm, 'styleUrl'));
           var inlineStyle = childEls(pm, 'Style')[0];
           if (inlineStyle) {
             var ps = parseStyleEl(inlineStyle);
-            if (ps.color || ps.red) style = ps;
+            if (ps.color || ps.hex || ps.lineHex || ps.polyHex) style = ps;
           }
-          var banned = BANNED_RE.test(name + ' ' + layer + ' ' + desc) || style.red;
+          var banned = autoBanned(name, layer, desc);
           // 形状：MultiGeometryの中の複数形状もすべて取り込む
           var geoms = [];
           (function collectGeoms(el) {
@@ -1480,15 +1513,15 @@
             var t = lname(g);
             if (t === 'Point') {
               var c = parseCoords(directText(g, 'coordinates'));
-              if (c.length) features.push(applyCorrection({ id: uid(), kind: 'point', name: name, desc: desc, layer: layer, banned: banned, lat: c[0][0], lng: c[0][1], address: directText(pm, 'address') || '' }));
+              if (c.length) features.push(applyCorrection({ id: uid(), kind: 'point', name: name, desc: desc, layer: layer, banned: banned, color: style.hex || '', lat: c[0][0], lng: c[0][1], address: directText(pm, 'address') || '' }));
             } else if (t === 'LineString') {
               var path = parseCoords(directText(g, 'coordinates'));
-              if (path.length > 1) features.push({ id: uid(), kind: 'line', name: name, desc: desc, layer: layer, path: path });
+              if (path.length > 1) features.push({ id: uid(), kind: 'line', name: name, desc: desc, layer: layer, color: style.lineHex || style.hex || '', path: path });
             } else if (t === 'Polygon') {
               var ring = descByTag(g, 'outerBoundaryIs')[0] || g;
               var ringCoords = descByTag(ring, 'coordinates')[0];
               var ringPath = ringCoords ? parseCoords(ringCoords.textContent) : [];
-              if (ringPath.length > 2) features.push({ id: uid(), kind: 'polygon', name: name, desc: desc, layer: layer, path: ringPath });
+              if (ringPath.length > 2) features.push({ id: uid(), kind: 'polygon', name: name, desc: desc, layer: layer, color: style.polyHex || style.lineHex || style.hex || '', path: ringPath });
             }
           });
           // 座標が取れなかった地点は捨てずに控える。マイマップは住所だけのピンを
@@ -1497,7 +1530,7 @@
             var addrRaw = directText(pm, 'address');
             var query = geocodeQuery(addrRaw, name);
             if (query) {
-              pending.push({ name: name, desc: desc, layer: layer, banned: banned, address: addrRaw || name, query: query });
+              pending.push({ name: name, desc: desc, layer: layer, banned: banned, color: style.hex || '', address: addrRaw || name, query: query });
             }
           }
         });
@@ -1568,7 +1601,7 @@
             if (pos) {
               made.push(applyCorrection({
                 id: uid(), kind: 'point', name: p.name, desc: p.desc, layer: p.layer,
-                banned: p.banned, lat: pos.lat, lng: pos.lng,
+                banned: p.banned, color: p.color || '', lat: pos.lat, lng: pos.lng,
                 estimated: true, address: p.address
               }));
             } else {
@@ -1779,7 +1812,7 @@
             var key = decodeURIComponent(btn.getAttribute('data-layer'));
             var toBan = btn.getAttribute('data-ban') === '1';
             refData.features.forEach(function (f) {
-              if (f.kind === 'point' && (f.layer || '（レイヤー名なし）') === key) f.banned = toBan;
+              if (f.kind === 'point' && (f.layer || '（レイヤー名なし）') === key) { f.banned = toBan; f.bannedManual = true; }
             });
             saveRef(); renderRef(); renderRefInfo();
             toast(toBan ? '「' + key + '」の地点をすべて訪問禁止にしました' : '「' + key + '」の訪問禁止を解除しました');
