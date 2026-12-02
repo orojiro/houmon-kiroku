@@ -410,6 +410,14 @@
       .btn:disabled { opacity: .5; }
       .history { margin: 6px 0 0; padding: 0; list-style: none; }
       .history li { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 13.6px; }
+      .history li .hist-date { flex: 1; min-width: 0; }
+      .history li.history-empty { color: var(--ink-soft); justify-content: center; }
+      .history .hist-del {
+        flex: 0 0 auto; border: 1px solid var(--banned); background: transparent; color: var(--banned);
+        border-radius: 999px; padding: 0 12px; min-height: 36px; font-size: 12.48px; font-weight: 700;
+        white-space: nowrap;
+      }
+      .history .hist-del:active { background: var(--banned); color: #fff; }
       h3.sec { font-size: 14.4px; margin: 20px 0 6px; padding-top: 14px; border-top: 1px solid var(--line); }
       h3.sec:first-of-type { border-top: 0; padding-top: 0; }
       .note { font-size: 12.8px; color: var(--ink-soft); line-height: 1.7; }
@@ -1374,9 +1382,13 @@
       function openRecordDetail(id) {
         var r = records.find(function (x) { return x.id === id; });
         if (!r) return;
-        var hist = r.history.slice().reverse().slice(0, 10).map(function (h) {
-          return '<li><span class="badge ' + h.status + '">' + statusLabel(h.status) + '</span><span>' + fmtDate(h.ts) + '</span></li>';
-        }).join('');
+        var histEntries = (r.history || []).map(function (h, idx) { return { h: h, idx: idx }; }).reverse();
+        var hist = histEntries.length ? histEntries.map(function (e) {
+          var h = e.h;
+          return '<li><span class="badge ' + h.status + '">' + statusLabel(h.status) + '</span>' +
+            '<span class="hist-date">' + fmtDate(h.ts) + '</span>' +
+            '<button type="button" class="hist-del" data-hist-idx="' + e.idx + '" aria-label="' + esc(fmtDate(h.ts) + 'の' + statusLabel(h.status) + 'の履歴を削除') + '">削除</button></li>';
+        }).join('') : '<li class="history-empty">履歴はありません</li>';
         $('detailBody').innerHTML =
           '<div class="sheet-head"><h2>' + esc(r.name || '名称未設定の家') + '</h2>' +
           '<button class="icon-btn" type="button" data-close aria-label="閉じる">✕</button></div>' +
@@ -1402,11 +1414,51 @@
           '<div class="btn-row">' +
           '<a class="btn" href="' + mapsUrl(r.lat, r.lng) + '" target="_blank" rel="noopener">Googleマップで開く</a>' +
           '<a class="btn" href="' + dirUrl(r.lat, r.lng) + '" target="_blank" rel="noopener">ここへの道順</a></div>' +
-          '<h3 class="sec">訪問履歴</h3><ul class="history">' + hist + '</ul>' +
+          '<h3 class="sec">訪問履歴</h3>' +
+          '<p class="note">各回の右の「削除」で、その1回分だけを消せます。間違えて記録したときに使ってください。</p>' +
+          '<ul class="history">' + hist + '</ul>' +
           '<h3 class="sec">削除</h3>' +
           '<div class="btn-row"><button class="btn danger" type="button" id="dDelete">この記録を削除</button></div>';
 
         bindDetailClose();
+        $('detailBody').querySelectorAll('.hist-del').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var idx = parseInt(btn.getAttribute('data-hist-idx'), 10);
+            var entry = (r.history || [])[idx];
+            if (!entry) return;
+            var isLastOne = r.history.length === 1;
+            showConfirm('この訪問履歴を削除しますか',
+              '「' + (r.name || '名称未設定の家') + '」の ' + fmtDate(entry.ts) + '（' + statusLabel(entry.status) + '）の履歴1件を削除します。元に戻せません。' +
+              (isLastOne ? 'これが最後の1件のため、この家の記録自体も削除されます。' : 'この家の記録と他の履歴は残ります。'),
+              '削除する')
+              .then(function (ok) {
+                if (!ok) return;
+                // 確認中に履歴が変わっていた場合に備え、同じ日時・結果の項目を探し直す
+                var curIdx = r.history.indexOf(entry);
+                if (curIdx === -1) {
+                  curIdx = r.history.findIndex(function (h) { return h.ts === entry.ts && h.status === entry.status; });
+                }
+                if (curIdx === -1) { toast('その履歴はすでにありません'); openRecordDetail(r.id); return; }
+                r.history.splice(curIdx, 1);
+                if (!r.history.length) {
+                  records = records.filter(function (x) { return x.id !== r.id; });
+                  saveRecords(); renderPins(); refreshStats();
+                  if (selection && selection.type === 'record' && selection.id === r.id) clearSelection();
+                  closeSheets();
+                  toast('履歴を削除し、この家の記録も削除しました');
+                  return;
+                }
+                // 整合を保つ：回数・現在の状態・最終訪問日時は残りの履歴から再計算する
+                var last = r.history[r.history.length - 1];
+                r.visits = r.history.length;
+                r.status = last.status;
+                r.updatedAt = last.ts;
+                saveRecords(); renderPins(); refreshStats(); renderSelection();
+                toast('訪問履歴を1件削除しました');
+                openRecordDetail(r.id);
+              });
+          });
+        });
         $('dRecMet').addEventListener('click', function () {
           recordWithChecks({ lat: r.lat, lng: r.lng }, 'met', { recordId: r.id });
           openRecordDetail(r.id);
