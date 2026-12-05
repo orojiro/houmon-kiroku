@@ -610,7 +610,7 @@
         <li>地図をタップ（または長押し）すると、その家を選んで記録できます。記録済みのピンをタップすると、その家の記録が開きます。</li>
         <li>同じ家（現在地記録は約30m以内）は新しいピンにならず、訪問回数が増えます。</li>
         <li>地図は「地理院地図」「地理院航空写真」（国土地理院の地理院タイル）と、「Mapbox」「Mapbox航空写真」の4種類です。航空写真に切り替えると、屋根の形で家を一軒ずつ見分けられます。</li>
-        <li>「再訪問」で記録した家は、青い「再」ピンで表示されます。上部の「再訪問のみ」を押すと、再訪問ピンだけが地図に出ます。「すべて表示」で元に戻ります。再訪問は、家の詳細画面で「会えた」「留守」「現役」に変えると解除できます。</li>
+        <li>「再訪問」で記録した家は、青い「再」ピンで表示されます。「再訪問」を押すと記録と同時にその家の詳細画面が自動で開くので、そのまま名前やメモを入力できます。上部の「再訪問のみ」を押すと、再訪問ピンだけが地図に出ます。「すべて表示」で元に戻ります。再訪問は、家の詳細画面で「会えた」「留守」「現役」に変えると解除できます。</li>
         <li>「現役」で記録した家は、紫の「現」ピンで表示されます。上部の「現役のみ」を押すと、現役ピンだけが地図に出ます（区域の線や他のピンは出ません）。「すべて表示」で元に戻ります。</li>
         <li>家の詳細の「メモ」は、保存すると日時と一緒に1件ずつ残ります。訪問のたびに追加でき、古いメモも消えずに新しい順に並びます。各メモの「編集」で本文を直せます（日時は元のまま変わりません）。</li>
         <li>上部の「集合住宅のみ」を押すと、集合住宅のピンだけが地図に出ます（区域の線や他のピンは出ません）。「すべて表示」で元に戻ります。</li>
@@ -1226,6 +1226,13 @@
           selection = { type: 'record', id: rec.id, lat: rec.lat, lng: rec.lng };
           renderSelection();
         }
+        return rec;
+      }
+
+      /* 「再訪問」で記録したときだけ、名前・メモを入力する画面（その家の詳細）を
+         自動で開く。再訪問を解除する操作（会えた／留守／現役への変更）では開かない */
+      function afterRecord(rec, status) {
+        if (status === 'revisit' && rec) openRecordDetail(rec.id);
       }
 
       var locating = false;
@@ -1238,18 +1245,18 @@
         if (selection) {
           if (selection.type === 'record') {
             var r = records.find(function (x) { return x.id === selection.id; });
-            if (r) { recordWithChecks({ lat: r.lat, lng: r.lng }, status, { recordId: r.id }); return; }
+            if (r) { afterRecord(recordWithChecks({ lat: r.lat, lng: r.lng }, status, { recordId: r.id }), status); return; }
           }
           if (selection.type === 'ref') {
             var f = refData.features.find(function (x) { return x.id === selection.id; });
             if (f) {
-              recordWithChecks({ lat: f.lat, lng: f.lng }, status, {
+              afterRecord(recordWithChecks({ lat: f.lat, lng: f.lng }, status, {
                 radius: 10, name: f.name || '', fromBanned: !!f.banned, keepSelectionRecordId: true
-              });
+              }), status);
               return;
             }
           }
-          recordWithChecks({ lat: selection.lat, lng: selection.lng }, status, { radius: 10, keepSelectionRecordId: true });
+          afterRecord(recordWithChecks({ lat: selection.lat, lng: selection.lng }, status, { radius: 10, keepSelectionRecordId: true }), status);
           return;
         }
         // 選択なし → 現在地
@@ -1261,7 +1268,7 @@
           locating = false; setRecordBtnsBusy(false);
           myPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
           showMyLoc();
-          recordWithChecks({ lat: myPos.lat, lng: myPos.lng }, status, { radius: 30 });
+          afterRecord(recordWithChecks({ lat: myPos.lat, lng: myPos.lng }, status, { radius: 30 }), status);
         }, function () {
           locating = false; setRecordBtnsBusy(false);
           toast('現在地を取得できませんでした。地図をタップして家を選んでください');
@@ -1718,8 +1725,9 @@
             closeSheets();
           });
           if (bRev) bRev.addEventListener('click', function () {
-            recordWithChecks({ lat: f.lat, lng: f.lng }, 'revisit', { radius: 10, name: f.name || '', fromBanned: !!f.banned, keepSelectionRecordId: true });
-            closeSheets();
+            // 再訪問で記録したら、名前・メモを入力する画面（記録の詳細）を自動で開く
+            var rec = recordWithChecks({ lat: f.lat, lng: f.lng }, 'revisit', { radius: 10, name: f.name || '', fromBanned: !!f.banned, keepSelectionRecordId: true });
+            if (rec) openRecordDetail(rec.id); else closeSheets();
           });
           if (bAct) bAct.addEventListener('click', function () {
             recordWithChecks({ lat: f.lat, lng: f.lng }, 'active', { radius: 10, name: f.name || '', fromBanned: !!f.banned, keepSelectionRecordId: true });
