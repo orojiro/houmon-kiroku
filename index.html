@@ -29,6 +29,7 @@
         --away-dark: #b95505;
         --revisit: #1e5aa8;
         --revisit-dark: #174a8a;
+        --active: #7c3aed;
         --banned: #cf3527;
         --ref: #5b7183;
         --shadow: 0 4px 18px rgba(16, 32, 24, .18);
@@ -107,6 +108,7 @@
       .stat span { font-size: 10.88px; color: var(--ink-soft); white-space: nowrap; }
       .stat.met b { color: var(--met); }
       .stat.away b { color: var(--away); }
+      .stat.active b { color: var(--active); }
       .stat.wait b { color: var(--revisit); }
       .top-actions { display: flex; flex-direction: column; gap: 6px; flex: 0 1 auto; min-width: 0; }
       .top-actions button {
@@ -124,7 +126,7 @@
         .stat span { font-size: 10px; }
         .top-actions { gap: 5px; }
         .top-actions button { padding: 0 10px; font-size: 12.5px; min-height: 34px; border-radius: 9px; }
-        .record-btns button { font-size: 20px; height: 62px; }
+        .record-btns button { font-size: 15px; height: 62px; }
       }
 
       /* ---------- 地図切替 ---------- */
@@ -241,11 +243,12 @@
       .record-btns button:disabled { opacity: .55; }
       #btnMet { background: var(--met); }
       #btnAway { background: var(--away); }
+      #btnActive { background: var(--active); }
       #btnRevisit { background: var(--revisit); }
       @media (max-width: 480px) {
-        .record-btns { gap: 8px; }
-        .record-btns button { font-size: 19px; letter-spacing: .02em; gap: 5px; }
-        .record-btns .count { padding: 2px 7px; font-size: 11.5px; }
+        .record-btns { gap: 6px; }
+        .record-btns button { font-size: 16px; letter-spacing: .02em; gap: 5px; }
+        .record-btns .count { padding: 2px 6px; font-size: 11px; }
       }
       .record-btns .count { font-size: 12.8px; font-weight: 700; background: rgba(255,255,255,.25); border-radius: 999px; padding: 2px 9px; white-space: nowrap; flex: 0 0 auto; }
 
@@ -261,6 +264,7 @@
       .pin-met { background: #1d7a4f; }
       .pin-away { background: #d97706; }
       .pin-revisit { background: #1e5aa8; font-size: 16px; font-weight: 900; }
+      .pin-active { background: #7c3aed; font-size: 16px; font-weight: 900; }
       .pin-banned { background: #b3352b; border-radius: 8px; font-size: 17px; }
       .pin-ref { background: #5f6a63; width: 26px; height: 26px; font-size: 18px; }
       /* 集合住宅ピン：黒丸ではなく建物（アパート／マンション）と分かる形にする。
@@ -349,6 +353,7 @@
       }
       .badge.met { background: var(--met); }
       .badge.away { background: var(--away); }
+      .badge.active { background: var(--active); }
       .badge.revisit { background: var(--revisit); }
       .badge.banned { background: var(--banned); }
       .badge.ref { background: var(--ref); }
@@ -404,6 +409,7 @@
       .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
       .btn.met { background: var(--met); border-color: var(--met); color: #fff; }
       .btn.away { background: var(--away); border-color: var(--away); color: #fff; }
+      .btn.active { background: var(--active); border-color: var(--active); color: #fff; }
       .btn.revisit { background: var(--revisit); border-color: var(--revisit); color: #fff; }
       .btn.danger { background: transparent; border-color: var(--banned); color: var(--banned); }
       .btn.block { width: 100%; justify-content: center; }
@@ -418,6 +424,11 @@
         white-space: nowrap;
       }
       .history .hist-del:active { background: var(--banned); color: #fff; }
+      /* メモ履歴：日時＋本文を1件として、新しい順に積み上がる */
+      .history.memo-list li { align-items: flex-start; }
+      .history .memo-main { flex: 1; min-width: 0; display: block; }
+      .history .memo-date { display: block; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+      .history .memo-text { display: block; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; margin-top: 2px; }
       h3.sec { font-size: 14.4px; margin: 20px 0 6px; padding-top: 14px; border-top: 1px solid var(--line); }
       h3.sec:first-of-type { border-top: 0; padding-top: 0; }
       .note { font-size: 12.8px; color: var(--ink-soft); line-height: 1.7; }
@@ -464,6 +475,7 @@
       <div class="stats" aria-label="今日の集計">
         <div class="stat met"><b id="statMet">0</b><span>今日 会えた</span></div>
         <div class="stat away"><b id="statAway">0</b><span>今日 留守</span></div>
+        <div class="stat active"><b id="statActive">0</b><span>今日 現役</span></div>
         <div class="stat wait"><b id="statWait">0</b><span>再訪問待ち</span></div>
       </div>
       <div class="top-actions">
@@ -511,6 +523,7 @@
       <div class="record-btns">
         <button id="btnMet" type="button">会えた <span class="count" id="cntMet">0</span></button>
         <button id="btnAway" type="button">留守 <span class="count" id="cntAway">0</span></button>
+        <button id="btnActive" type="button">現役 <span class="count" id="cntActive">0</span></button>
         <button id="btnRevisit" type="button">再訪問 <span class="count" id="cntRevisit">0</span></button>
       </div>
     </footer>
@@ -583,11 +596,13 @@
 
       <h3 class="sec">使い方</h3>
       <ul class="note">
-        <li>訪問先では下の「会えた」「留守」を押すだけで、現在地に記録されます。</li>
+        <li>訪問先では下の「会えた」「留守」「現役」を押すだけで、現在地に記録されます。</li>
         <li>地図をタップ（または長押し）すると、その家を選んで記録できます。記録済みのピンをタップすると、その家の記録が開きます。</li>
         <li>同じ家（現在地記録は約30m以内）は新しいピンにならず、訪問回数が増えます。</li>
         <li>地図は「地理院地図」「地理院航空写真」（国土地理院の地理院タイル）と、「Mapbox」「Mapbox航空写真」の4種類です。航空写真に切り替えると、屋根の形で家を一軒ずつ見分けられます。</li>
-        <li>「再訪問」で記録した家は、青い「再」ピンで表示されます。上部の「再訪問のみ」を押すと、再訪問ピンだけが地図に出ます。「すべて表示」で元に戻ります。再訪問は、家の詳細画面で「会えた」「留守」に変えると解除できます。</li>
+        <li>「再訪問」で記録した家は、青い「再」ピンで表示されます。上部の「再訪問のみ」を押すと、再訪問ピンだけが地図に出ます。「すべて表示」で元に戻ります。再訪問は、家の詳細画面で「会えた」「留守」「現役」に変えると解除できます。</li>
+        <li>「現役」で記録した家は、紫の「現」ピンで表示されます。</li>
+        <li>家の詳細の「メモ」は、保存すると日時と一緒に1件ずつ残ります。訪問のたびに追加でき、古いメモも消えずに新しい順に並びます。</li>
         <li>上部の「集合住宅のみ」を押すと、集合住宅のピンだけが地図に出ます（区域の線や他のピンは出ません）。「すべて表示」で元に戻ります。</li>
       </ul>
 
@@ -658,6 +673,33 @@
       function saveSettings() { lsSet(LS_SETTINGS, settings); }
       function saveCorrections() { lsSet(LS_CORRECTIONS, corrections); }
 
+      /* ============ メモ（日時つき履歴式） ============
+         メモは r.memos = [{text, ts}] の配列で持ち、追加するたびに1件増える。
+         旧形式（r.memo の文字列1件）は、初回に1件のメモとして引き継ぐ。
+         日時は最終更新日時（updatedAt）が分かればそれを使い、不明な場合は
+         ts=null とし、表示側で「日時不明」と出す（推測の日時は入れない）。
+         r.memo は書き出し（KML/CSV）互換のため、最新のメモ本文に同期しておく */
+      function syncMemoField(r) {
+        var ms = Array.isArray(r.memos) ? r.memos : [];
+        r.memo = ms.length ? ms[ms.length - 1].text : '';
+      }
+      function memoDateLabel(m) {
+        return (m && isFinite(m.ts)) ? fmtDate(m.ts) : '日時不明';
+      }
+      (function normalizeRecordMemos() {
+        var changed = false;
+        records.forEach(function (r) {
+          if (!Array.isArray(r.memos)) {
+            r.memos = [];
+            if (r.memo && String(r.memo).trim()) {
+              r.memos.push({ text: String(r.memo), ts: isFinite(r.updatedAt) ? r.updatedAt : null });
+            }
+            changed = true;
+          }
+        });
+        if (changed) saveRecords();
+      })();
+
       function correctionKey(layer, name, address) {
         return (layer || '') + '' + (name || '') + '' + (address || name || '');
       }
@@ -698,7 +740,7 @@
         return (d.getMonth() + 1) + '/' + d.getDate() + '（' + WDAY[d.getDay()] + '）' +
           String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
       }
-      function statusLabel(s) { return s === 'met' ? '会えた' : (s === 'revisit' ? '再訪問' : '留守'); }
+      function statusLabel(s) { return s === 'met' ? '会えた' : (s === 'revisit' ? '再訪問' : (s === 'active' ? '現役' : '留守')); }
       /* 「集合住宅」レイヤーの地点かどうか。レイヤー名に「集合住宅」を含む地点だけが対象で、
          既存の取り込みデータにもそのまま効く（データ側の変更は不要） */
       function isApartment(f) {
@@ -907,7 +949,8 @@
           if (settings.mode === 'apartment') return; // 集合住宅のみでは訪問記録ピンは出さない
           var icon = r.status === 'met'
             ? pinIcon('pin-met', '✓', 34)
-            : (r.status === 'revisit' ? pinIcon('pin-revisit', '再', 34) : pinIcon('pin-away', '留', 34));
+            : (r.status === 'revisit' ? pinIcon('pin-revisit', '再', 34)
+              : (r.status === 'active' ? pinIcon('pin-active', '現', 34) : pinIcon('pin-away', '留', 34)));
           var m = L.marker([r.lat, r.lng], { icon: icon });
           m.on('click', function () { selectRecord(r.id, true); });
           m.addTo(pinLayer);
@@ -1148,7 +1191,7 @@
           if (!rec.name && opts.name) rec.name = opts.name;
         } else {
           rec = {
-            id: uid(), name: opts.name || '', memo: '',
+            id: uid(), name: opts.name || '', memo: '', memos: [],
             lat: target.lat, lng: target.lng,
             status: status, visits: 1,
             history: [{ status: status, ts: now }],
@@ -1215,6 +1258,7 @@
       function setRecordBtnsBusy(busy) {
         $('btnMet').disabled = busy;
         $('btnAway').disabled = busy;
+        var ba = $('btnActive'); if (ba) ba.disabled = busy;
         var br = $('btnRevisit'); if (br) br.disabled = busy;
         $('recordHint').textContent = busy ? '現在地を取得しています…' :
           (selection ? '選択中の家に記録します' : '現在地に記録します（家をタップで選択も可）');
@@ -1222,6 +1266,7 @@
 
       $('btnMet').addEventListener('click', function () { recordMain('met'); });
       $('btnAway').addEventListener('click', function () { recordMain('away'); });
+      $('btnActive').addEventListener('click', function () { recordMain('active'); });
       $('btnRevisit').addEventListener('click', function () { recordMain('revisit'); });
 
       function showMyLoc() {
@@ -1245,18 +1290,24 @@
 
       /* ============ 集計 ============ */
       function refreshStats() {
-        var met = 0, away = 0, wait = 0;
+        var met = 0, away = 0, act = 0, wait = 0;
         records.forEach(function (r) {
           r.history.forEach(function (h) {
-            if (isToday(h.ts)) { if (h.status === 'met') met++; else if (h.status === 'away') away++; }
+            if (isToday(h.ts)) {
+              if (h.status === 'met') met++;
+              else if (h.status === 'away') away++;
+              else if (h.status === 'active') act++;
+            }
           });
           if (r.status === 'revisit') wait++;
         });
         $('statMet').textContent = met;
         $('statAway').textContent = away;
+        $('statActive').textContent = act;
         $('statWait').textContent = wait;
         $('cntMet').textContent = met;
         $('cntAway').textContent = away;
+        $('cntActive').textContent = act;
         var cr = $('cntRevisit'); if (cr) cr.textContent = wait;
       }
 
@@ -1352,7 +1403,7 @@
         $('listCount').textContent = '（' + items.length + '件）';
         if (!items.length) {
           body.innerHTML = '<p class="empty-note">' +
-            (records.length ? 'この条件の記録はありません。' : 'まだ記録がありません。<br>訪問先で「会えた」「留守」を押すと、ここに貯まっていきます。') + '</p>';
+            (records.length ? 'この条件の記録はありません。' : 'まだ記録がありません。<br>訪問先で「会えた」「留守」「現役」を押すと、ここに貯まっていきます。') + '</p>';
           return;
         }
         body.innerHTML = items.map(function (r) {
@@ -1389,6 +1440,12 @@
             '<span class="hist-date">' + fmtDate(h.ts) + '</span>' +
             '<button type="button" class="hist-del" data-hist-idx="' + e.idx + '" aria-label="' + esc(fmtDate(h.ts) + 'の' + statusLabel(h.status) + 'の履歴を削除') + '">削除</button></li>';
         }).join('') : '<li class="history-empty">履歴はありません</li>';
+        var memoEntries = (Array.isArray(r.memos) ? r.memos : []).map(function (m, idx) { return { m: m, idx: idx }; }).reverse();
+        var memoHtml = memoEntries.length ? memoEntries.map(function (e) {
+          return '<li><span class="memo-main"><span class="memo-date">' + esc(memoDateLabel(e.m)) + '</span>' +
+            '<span class="memo-text">' + esc(e.m.text) + '</span></span>' +
+            '<button type="button" class="hist-del" data-memo-idx="' + e.idx + '" aria-label="' + esc(memoDateLabel(e.m) + 'のメモを削除') + '">削除</button></li>';
+        }).join('') : '<li class="history-empty">メモはまだありません</li>';
         $('detailBody').innerHTML =
           '<div class="sheet-head"><h2>' + esc(r.name || '名称未設定の家') + '</h2>' +
           '<button class="icon-btn" type="button" data-close aria-label="閉じる">✕</button></div>' +
@@ -1397,19 +1454,25 @@
           '<div class="btn-row">' +
           '<button class="btn met" type="button" id="dRecMet">会えたで記録</button>' +
           '<button class="btn away" type="button" id="dRecAway">留守で記録</button>' +
+          '<button class="btn active" type="button" id="dRecActive">現役で記録</button>' +
           '<button class="btn revisit" type="button" id="dRecRevisit">再訪問で記録</button></div>' +
-          '<p class="note">「再訪問で記録」すると、この家は青い「再」ピンになります。再訪問をやめるときは、下の「最新の結果を変更」で「会えた」か「留守」に変えてください。</p>' +
+          '<p class="note">「再訪問で記録」すると、この家は青い「再」ピンになります。再訪問をやめるときは、下の「最新の結果を変更」で「会えた」「留守」「現役」のいずれかに変えてください。</p>' +
           '<div class="field"><label for="dName">世帯名・目印</label>' +
           '<input id="dName" type="text" value="' + esc(r.name) + '" placeholder="例：田中さん宅、青い屋根の家" /></div>' +
-          '<div class="field"><label for="dMemo">メモ</label>' +
-          '<textarea id="dMemo" placeholder="例：不在票を入れた、夕方が在宅しやすい">' + esc(r.memo) + '</textarea></div>' +
-          '<div class="btn-row"><button class="btn primary" type="button" id="dSave">保存する</button></div>' +
+          '<div class="btn-row"><button class="btn primary" type="button" id="dSave">名前を保存する</button></div>' +
+          '<h3 class="sec">メモ</h3>' +
+          '<p class="note">メモは保存した日時と一緒に1件ずつ残ります。訪問のたびに追加でき、古いメモは消えずに新しい順に並びます。各メモの「削除」で、そのメモだけを消せます。</p>' +
+          '<ul class="history memo-list">' + memoHtml + '</ul>' +
+          '<div class="field"><label for="dMemoNew">メモを追加</label>' +
+          '<textarea id="dMemoNew" placeholder="例：不在票を入れた、夕方が在宅しやすい"></textarea></div>' +
+          '<div class="btn-row"><button class="btn primary" type="button" id="dAddMemo">メモを保存する</button></div>' +
           '<h3 class="sec">最新の結果を変更</h3>' +
           '<div class="btn-row">' +
           '<button class="btn" type="button" id="dSetMet">会えたに変更</button>' +
           '<button class="btn" type="button" id="dSetAway">留守に変更</button>' +
+          '<button class="btn" type="button" id="dSetActive">現役に変更</button>' +
           '<button class="btn" type="button" id="dSetRevisit">再訪問に変更</button></div>' +
-          '<p class="note">再訪問中の家を「会えた」または「留守」に変更すると、再訪問は解除されます。</p>' +
+          '<p class="note">再訪問中の家を「会えた」「留守」「現役」に変更すると、再訪問は解除されます。</p>' +
           '<h3 class="sec">場所</h3>' +
           '<div class="btn-row">' +
           '<a class="btn" href="' + mapsUrl(r.lat, r.lng) + '" target="_blank" rel="noopener">Googleマップで開く</a>' +
@@ -1459,6 +1522,40 @@
               });
           });
         });
+        $('detailBody').querySelectorAll('[data-memo-idx]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var idx = parseInt(btn.getAttribute('data-memo-idx'), 10);
+            var entry = (Array.isArray(r.memos) ? r.memos : [])[idx];
+            if (!entry) return;
+            showConfirm('このメモを削除しますか',
+              '「' + (r.name || '名称未設定の家') + '」のメモ（' + memoDateLabel(entry) + '）を削除します。元に戻せません。他のメモは残ります。',
+              '削除する')
+              .then(function (ok) {
+                if (!ok) return;
+                // 確認中にメモが変わっていた場合に備え、同じ日時・本文のメモを探し直す
+                var curIdx = r.memos.indexOf(entry);
+                if (curIdx === -1) {
+                  curIdx = r.memos.findIndex(function (m) { return m.ts === entry.ts && m.text === entry.text; });
+                }
+                if (curIdx === -1) { toast('そのメモはすでにありません'); openRecordDetail(r.id); return; }
+                r.memos.splice(curIdx, 1);
+                syncMemoField(r);
+                saveRecords();
+                toast('メモを削除しました');
+                openRecordDetail(r.id);
+              });
+          });
+        });
+        $('dAddMemo').addEventListener('click', function () {
+          var text = $('dMemoNew').value.trim();
+          if (!text) { toast('メモを入力してください'); return; }
+          if (!Array.isArray(r.memos)) r.memos = [];
+          r.memos.push({ text: text, ts: Date.now() });
+          syncMemoField(r);
+          saveRecords();
+          toast('メモを保存しました');
+          openRecordDetail(r.id);
+        });
         $('dRecMet').addEventListener('click', function () {
           recordWithChecks({ lat: r.lat, lng: r.lng }, 'met', { recordId: r.id });
           openRecordDetail(r.id);
@@ -1471,9 +1568,12 @@
           recordWithChecks({ lat: r.lat, lng: r.lng }, 'revisit', { recordId: r.id });
           openRecordDetail(r.id);
         });
+        $('dRecActive').addEventListener('click', function () {
+          recordWithChecks({ lat: r.lat, lng: r.lng }, 'active', { recordId: r.id });
+          openRecordDetail(r.id);
+        });
         $('dSave').addEventListener('click', function () {
           r.name = $('dName').value.trim();
-          r.memo = $('dMemo').value.trim();
           r.updatedAt = Date.now();
           saveRecords(); renderPins(); renderSelection();
           toast('保存しました');
@@ -1481,6 +1581,7 @@
         });
         $('dSetMet').addEventListener('click', function () { changeLatest(r, 'met'); });
         $('dSetAway').addEventListener('click', function () { changeLatest(r, 'away'); });
+        $('dSetActive').addEventListener('click', function () { changeLatest(r, 'active'); });
         $('dSetRevisit').addEventListener('click', function () { changeLatest(r, 'revisit'); });
         $('dDelete').addEventListener('click', function () {
           showConfirm('記録を削除しますか', '「' + (r.name || '名称未設定の家') + '」の記録を削除します。元に戻せません。', '削除する')
@@ -1529,6 +1630,7 @@
             '<div class="btn-row">' +
             '<button class="btn met" type="button" id="rRecMet">会えたで記録</button>' +
             '<button class="btn away" type="button" id="rRecAway">留守で記録</button>' +
+            '<button class="btn active" type="button" id="rRecActive">現役で記録</button>' +
             '<button class="btn revisit" type="button" id="rRecRevisit">再訪問で記録</button></div>' +
             '<h3 class="sec">種類の変更</h3>' +
             '<p class="note">取り込んだ元のマイマップは変わりません。このアプリ内の表示だけが変わります。</p>' +
@@ -1547,7 +1649,7 @@
         var moveBtn = $('rMove');
         if (moveBtn) moveBtn.addEventListener('click', function () { startMoveEdit(id); });
         if (!apt) {
-          var bMet = $('rRecMet'), bAway = $('rRecAway'), bRev = $('rRecRevisit');
+          var bMet = $('rRecMet'), bAway = $('rRecAway'), bRev = $('rRecRevisit'), bAct = $('rRecActive');
           if (bMet) bMet.addEventListener('click', function () {
             recordWithChecks({ lat: f.lat, lng: f.lng }, 'met', { radius: 10, name: f.name || '', fromBanned: !!f.banned, keepSelectionRecordId: true });
             closeSheets();
@@ -1558,6 +1660,10 @@
           });
           if (bRev) bRev.addEventListener('click', function () {
             recordWithChecks({ lat: f.lat, lng: f.lng }, 'revisit', { radius: 10, name: f.name || '', fromBanned: !!f.banned, keepSelectionRecordId: true });
+            closeSheets();
+          });
+          if (bAct) bAct.addEventListener('click', function () {
+            recordWithChecks({ lat: f.lat, lng: f.lng }, 'active', { radius: 10, name: f.name || '', fromBanned: !!f.banned, keepSelectionRecordId: true });
             closeSheets();
           });
           var bNorm = $('rSetNormal'), bBan = $('rSetBanned');
