@@ -85,57 +85,44 @@
       .leaflet-container { font-family: inherit; }
 
       /* ---------- 上部バー ---------- */
+      /* 今日の件数表示は廃止し、地図切替を最上段に置いて地図の表示エリアを広げた。
+         構成は上から「地図切替＋一覧／メニュー」「表示モード切替」の2段だけ */
       #topbar {
         position: fixed; top: 0; left: 0; right: 0; z-index: 600;
-        padding: calc(env(safe-area-inset-top, 0px) + 8px) 10px 8px;
-        display: flex; gap: 8px; align-items: stretch;
-        /* 狭い実効幅（ページ拡大時など）では、はみ出す代わりに折り返して収める */
-        flex-wrap: wrap;
+        padding: calc(env(safe-area-inset-top, 0px) + 8px) 10px 0;
+        display: flex; flex-direction: column; gap: 6px; align-items: stretch;
         pointer-events: none;
       }
       #topbar > * { pointer-events: auto; }
-      .stats {
-        /* min-width:0 がないと中身（nowrapラベル）の幅まで縮まず、右のボタンを
-           画面外へ押し出してしまう。縮小できるようにする */
-        flex: 1 1 0; min-width: 0; display: flex; gap: 4px;
-        background: var(--panel); border: 1px solid var(--line);
-        border-radius: var(--radius); box-shadow: var(--shadow);
-        padding: 6px 4px;
+      .top-row {
+        display: flex; gap: 8px; align-items: flex-start;
+        justify-content: space-between; min-width: 0;
+        /* 行自体は地図操作を妨げず、ボタン類だけがタップを受け付ける */
+        pointer-events: none;
       }
-      .stat { flex: 1; text-align: center; line-height: 1.15; min-width: 0; }
-      .stat + .stat { border-left: 1px solid var(--line); }
-      .stat b { display: block; font-size: 20.8px; font-variant-numeric: tabular-nums; }
-      .stat span { font-size: 10.88px; color: var(--ink-soft); white-space: nowrap; }
-      .stat.met b { color: var(--met); }
-      .stat.away b { color: var(--away); }
-      .stat.active b { color: var(--active); }
-      .stat.wait b { color: var(--revisit); }
-      .top-actions { display: flex; flex-direction: column; gap: 6px; flex: 0 1 auto; min-width: 0; }
+      .top-row > * { pointer-events: auto; }
+      .top-actions { display: flex; flex-direction: row; gap: 6px; flex: 0 0 auto; min-width: 0; }
       .top-actions button {
         border: 1px solid var(--line); background: var(--panel); color: var(--ink);
         border-radius: 10px; padding: 0 14px; font-weight: 700; font-size: 13.6px;
-        box-shadow: var(--shadow); min-height: 38.4px; white-space: nowrap;
+        box-shadow: var(--shadow); min-height: 42.8px; white-space: nowrap;
       }
       /* 実効幅が狭い端末（約360px以下。Safariのページ拡大で実効幅が
-         320px前後になった場合を含む）では、上部バーを一段とコンパクトにして
-         集計カードとボタンが横に収まるようにする */
+         320px前後になった場合を含む）では、上部バーを一段とコンパクトにする */
       @media (max-width: 380px) {
-        #topbar { padding-left: 8px; padding-right: 8px; gap: 6px; }
-        .stats { padding: 5px 2px; gap: 2px; }
-        .stat b { font-size: 18px; }
-        .stat span { font-size: 10px; }
+        #topbar { padding-left: 8px; padding-right: 8px; gap: 5px; }
+        .top-row { gap: 6px; }
         .top-actions { gap: 5px; }
-        .top-actions button { padding: 0 10px; font-size: 12.5px; min-height: 34px; border-radius: 9px; }
+        .top-actions button { padding: 0 10px; font-size: 12.5px; min-height: 38px; border-radius: 9px; }
         .record-btns button { font-size: 15px; height: 62px; }
       }
 
       /* ---------- 地図切替 ---------- */
       #baseSwitch {
-        position: fixed; z-index: 600; left: 10px;
-        top: calc(env(safe-area-inset-top, 0px) + 92px);
-        /* 折り返さず1段のまま、入りきらない分は横スクロールで見せる */
+        /* 画面の一番上（上部バーの1段目）に置く。幅が足りない分は横スクロール */
+        flex: 0 1 auto; min-width: 0;
         display: flex; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
-        max-width: calc(100vw - 20px);
+        max-width: 100%;
         background: var(--panel); border: 1px solid var(--line);
         border-radius: 18px; box-shadow: var(--shadow); padding: 3px; gap: 2px;
         scrollbar-width: none;
@@ -151,12 +138,12 @@
       @media (max-width: 640px) {
         #baseSwitch button { padding: 0 8px; font-size: 11.68px; }
       }
-      /* 表示モード切替（すべて／再訪問のみ／集合住宅のみ）— 地図切替のすぐ下に並べる */
+      /* 表示モード切替（すべて／再訪問のみ／集合住宅のみ／現役のみ）— 地図切替のすぐ下に並べる */
       #modeSwitch {
-        position: fixed; z-index: 600; left: 10px;
-        top: calc(env(safe-area-inset-top, 0px) + 140px);
+        /* 地図切替のすぐ下（上部バーの2段目）に置く */
+        align-self: flex-start;
         display: flex; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
-        max-width: calc(100vw - 20px);
+        max-width: 100%;
         background: var(--panel); border: 1px solid var(--line);
         border-radius: 18px; box-shadow: var(--shadow); padding: 3px; gap: 2px;
         scrollbar-width: none; -webkit-overflow-scrolling: touch;
@@ -170,12 +157,14 @@
       #modeSwitch button[aria-pressed="true"] { background: var(--revisit); color: #fff; }
       /* 集合住宅のみが選択中のときは、ピンの色（ティール）に合わせる */
       #modeSwitch button[data-mode="apartment"][aria-pressed="true"] { background: #0e7490; }
+      /* 現役のみが選択中のときは、現役ピンの色（紫）に合わせる */
+      #modeSwitch button[data-mode="active"][aria-pressed="true"] { background: var(--active); }
       #modeSwitch, #modeSwitch button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
       /* ---------- 選択中バナー ---------- */
       #selBanner {
         position: fixed; z-index: 600; left: 10px; right: 10px;
-        top: calc(env(safe-area-inset-top, 0px) + 188px);
+        top: calc(env(safe-area-inset-top, 0px) + 108px);
         background: var(--brand); color: #fff; border-radius: var(--radius);
         box-shadow: var(--shadow); padding: 10px 12px;
         display: flex; align-items: center; gap: 10px;
@@ -199,7 +188,7 @@
       /* ---------- 位置補正バー ---------- */
       #moveBar {
         position: fixed; z-index: 700; left: 10px; right: 10px;
-        top: calc(env(safe-area-inset-top, 0px) + 92px);
+        top: calc(env(safe-area-inset-top, 0px) + 8px);
         background: #7c5c00; color: #fff; border-radius: var(--radius);
         box-shadow: var(--shadow); padding: 12px;
       }
@@ -429,6 +418,31 @@
       .history .memo-main { flex: 1; min-width: 0; display: block; }
       .history .memo-date { display: block; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
       .history .memo-text { display: block; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; margin-top: 2px; }
+      /* メモの操作ボタン（編集／削除を横並びに） */
+      .history .memo-actions { flex: 0 0 auto; display: flex; gap: 6px; align-items: flex-start; }
+      .history .memo-edit-btn {
+        flex: 0 0 auto; border: 1px solid var(--ink-soft); background: transparent; color: var(--ink);
+        border-radius: 999px; padding: 0 12px; min-height: 36px; font-size: 12.48px; font-weight: 700;
+        white-space: nowrap;
+      }
+      .history .memo-edit-btn:active { background: var(--brand); border-color: var(--brand); color: #fff; }
+      /* メモ編集中：その場で本文を書き換える入力欄（日時は元のまま保持する） */
+      .history .memo-edit-wrap { flex: 1; min-width: 0; display: block; }
+      .history .memo-edit-input {
+        width: 100%; border: 1px solid var(--line); border-radius: 10px;
+        background: var(--panel-2); padding: 10px 11px; min-height: 67.2px; resize: vertical; margin-top: 4px;
+      }
+      .history .memo-edit-btns { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+      .history .memo-save-btn {
+        border: 1px solid var(--brand); background: var(--brand); color: #fff;
+        border-radius: 999px; padding: 0 14px; min-height: 38px; font-size: 12.8px; font-weight: 700;
+        white-space: nowrap;
+      }
+      .history .memo-cancel-btn {
+        border: 1px solid var(--line); background: transparent; color: var(--ink);
+        border-radius: 999px; padding: 0 14px; min-height: 38px; font-size: 12.8px; font-weight: 700;
+        white-space: nowrap;
+      }
       h3.sec { font-size: 14.4px; margin: 20px 0 6px; padding-top: 14px; border-top: 1px solid var(--line); }
       h3.sec:first-of-type { border-top: 0; padding-top: 0; }
       .note { font-size: 12.8px; color: var(--ink-soft); line-height: 1.7; }
@@ -472,30 +486,26 @@
     <div id="map" aria-label="地図"></div>
 
     <header id="topbar">
-      <div class="stats" aria-label="今日の集計">
-        <div class="stat met"><b id="statMet">0</b><span>今日 会えた</span></div>
-        <div class="stat away"><b id="statAway">0</b><span>今日 留守</span></div>
-        <div class="stat active"><b id="statActive">0</b><span>今日 現役</span></div>
-        <div class="stat wait"><b id="statWait">0</b><span>再訪問待ち</span></div>
+      <div class="top-row">
+        <div id="baseSwitch" role="group" aria-label="地図の表示切替">
+          <button type="button" data-base="gsiStd" aria-pressed="true">地理院地図</button>
+          <button type="button" data-base="gsiPhoto" aria-pressed="false">地理院航空写真</button>
+          <button type="button" data-base="mapbox" aria-pressed="false">Mapbox</button>
+          <button type="button" data-base="mapboxSat" aria-pressed="false">Mapbox航空写真</button>
+        </div>
+        <div class="top-actions">
+          <button id="btnOpenList" type="button">一覧</button>
+          <button id="btnOpenMenu" type="button">メニュー</button>
+        </div>
       </div>
-      <div class="top-actions">
-        <button id="btnOpenList" type="button">一覧</button>
-        <button id="btnOpenMenu" type="button">メニュー</button>
+
+      <div id="modeSwitch" role="group" aria-label="表示モード切替">
+        <button type="button" data-mode="all" aria-pressed="true">すべて表示</button>
+        <button type="button" data-mode="revisit" aria-pressed="false">再訪問のみ</button>
+        <button type="button" data-mode="apartment" aria-pressed="false">集合住宅のみ</button>
+        <button type="button" data-mode="active" aria-pressed="false">現役のみ</button>
       </div>
     </header>
-
-    <div id="baseSwitch" role="group" aria-label="地図の表示切替">
-      <button type="button" data-base="gsiStd" aria-pressed="true">地理院地図</button>
-      <button type="button" data-base="gsiPhoto" aria-pressed="false">地理院航空写真</button>
-      <button type="button" data-base="mapbox" aria-pressed="false">Mapbox</button>
-      <button type="button" data-base="mapboxSat" aria-pressed="false">Mapbox航空写真</button>
-    </div>
-
-    <div id="modeSwitch" role="group" aria-label="表示モード切替">
-      <button type="button" data-mode="all" aria-pressed="true">すべて表示</button>
-      <button type="button" data-mode="revisit" aria-pressed="false">再訪問のみ</button>
-      <button type="button" data-mode="apartment" aria-pressed="false">集合住宅のみ</button>
-    </div>
 
     <div id="moveBar" hidden>
       <div class="move-title" id="moveTitle">位置を直しています</div>
@@ -601,8 +611,8 @@
         <li>同じ家（現在地記録は約30m以内）は新しいピンにならず、訪問回数が増えます。</li>
         <li>地図は「地理院地図」「地理院航空写真」（国土地理院の地理院タイル）と、「Mapbox」「Mapbox航空写真」の4種類です。航空写真に切り替えると、屋根の形で家を一軒ずつ見分けられます。</li>
         <li>「再訪問」で記録した家は、青い「再」ピンで表示されます。上部の「再訪問のみ」を押すと、再訪問ピンだけが地図に出ます。「すべて表示」で元に戻ります。再訪問は、家の詳細画面で「会えた」「留守」「現役」に変えると解除できます。</li>
-        <li>「現役」で記録した家は、紫の「現」ピンで表示されます。</li>
-        <li>家の詳細の「メモ」は、保存すると日時と一緒に1件ずつ残ります。訪問のたびに追加でき、古いメモも消えずに新しい順に並びます。</li>
+        <li>「現役」で記録した家は、紫の「現」ピンで表示されます。上部の「現役のみ」を押すと、現役ピンだけが地図に出ます（区域の線や他のピンは出ません）。「すべて表示」で元に戻ります。</li>
+        <li>家の詳細の「メモ」は、保存すると日時と一緒に1件ずつ残ります。訪問のたびに追加でき、古いメモも消えずに新しい順に並びます。各メモの「編集」で本文を直せます（日時は元のまま変わりません）。</li>
         <li>上部の「集合住宅のみ」を押すと、集合住宅のピンだけが地図に出ます（区域の線や他のピンは出ません）。「すべて表示」で元に戻ります。</li>
       </ul>
 
@@ -658,9 +668,9 @@
       if (settings.base !== 'gsiStd' && settings.base !== 'gsiPhoto' &&
           settings.base !== 'mapbox' && settings.base !== 'mapboxSat') settings.base = 'gsiStd';
       if (typeof settings.revisitOnly !== 'boolean') settings.revisitOnly = false;
-      /* 表示モード（すべて／再訪問のみ／集合住宅のみ）。旧設定（revisitOnlyだけ）から
+      /* 表示モード（すべて／再訪問のみ／集合住宅のみ／現役のみ）。旧設定（revisitOnlyだけ）から
          引き継ぎ、以後は mode を正とし、revisitOnly は互換のため同期しておく */
-      if (settings.mode !== 'all' && settings.mode !== 'revisit' && settings.mode !== 'apartment') {
+      if (settings.mode !== 'all' && settings.mode !== 'revisit' && settings.mode !== 'apartment' && settings.mode !== 'active') {
         settings.mode = settings.revisitOnly ? 'revisit' : 'all';
       }
       settings.revisitOnly = settings.mode === 'revisit';
@@ -909,14 +919,15 @@
         else b.setAttribute('aria-pressed', 'false');
       });
 
-      /* 表示モード：すべて／再訪問のみ／集合住宅のみ */
+      /* 表示モード：すべて／再訪問のみ／集合住宅のみ／現役のみ */
       var MODE_TOAST = {
         all: 'すべて表示します',
         revisit: '再訪問のみを表示します',
-        apartment: '集合住宅のみを表示します'
+        apartment: '集合住宅のみを表示します',
+        active: '現役のみを表示します'
       };
       function setMode(mode) {
-        if (mode !== 'revisit' && mode !== 'apartment') mode = 'all';
+        if (mode !== 'revisit' && mode !== 'apartment' && mode !== 'active') mode = 'all';
         settings.mode = mode;
         settings.revisitOnly = mode === 'revisit'; // 旧設定との互換のため同期
         saveSettings();
@@ -946,6 +957,7 @@
         hitTargets = hitTargets.filter(function (h) { return h.kind !== 'record'; });
         records.forEach(function (r) {
           if (settings.mode === 'revisit' && r.status !== 'revisit') return;
+          if (settings.mode === 'active' && r.status !== 'active') return;
           if (settings.mode === 'apartment') return; // 集合住宅のみでは訪問記録ピンは出さない
           var icon = r.status === 'met'
             ? pinIcon('pin-met', '✓', 34)
@@ -965,6 +977,7 @@
         hitTargets = hitTargets.filter(function (h) { return h.kind !== 'ref'; });
         if (!settings.refVisible) return;
         if (settings.mode === 'revisit') return;
+        if (settings.mode === 'active') return; // 現役のみでは取り込みデータ（線・ラベル・地点）は出さない
         refData.features.forEach(function (f) {
           // 集合住宅のみ：集合住宅の地点ピンだけを出し、線・範囲・区域番号ラベル・
           // その他の地点は出さない（線とラベルの扱いは再訪問のみと同じ＝出さない）
@@ -1301,10 +1314,7 @@
           });
           if (r.status === 'revisit') wait++;
         });
-        $('statMet').textContent = met;
-        $('statAway').textContent = away;
-        $('statActive').textContent = act;
-        $('statWait').textContent = wait;
+        /* 上部の件数表示は廃止したため、集計結果は下の記録ボタンの件数だけに反映する */
         $('cntMet').textContent = met;
         $('cntAway').textContent = away;
         $('cntActive').textContent = act;
@@ -1444,7 +1454,10 @@
         var memoHtml = memoEntries.length ? memoEntries.map(function (e) {
           return '<li><span class="memo-main"><span class="memo-date">' + esc(memoDateLabel(e.m)) + '</span>' +
             '<span class="memo-text">' + esc(e.m.text) + '</span></span>' +
-            '<button type="button" class="hist-del" data-memo-idx="' + e.idx + '" aria-label="' + esc(memoDateLabel(e.m) + 'のメモを削除') + '">削除</button></li>';
+            '<span class="memo-actions">' +
+            '<button type="button" class="memo-edit-btn" data-memo-edit-idx="' + e.idx + '" aria-label="' + esc(memoDateLabel(e.m) + 'のメモを編集') + '">編集</button>' +
+            '<button type="button" class="hist-del" data-memo-idx="' + e.idx + '" aria-label="' + esc(memoDateLabel(e.m) + 'のメモを削除') + '">削除</button>' +
+            '</span></li>';
         }).join('') : '<li class="history-empty">メモはまだありません</li>';
         $('detailBody').innerHTML =
           '<div class="sheet-head"><h2>' + esc(r.name || '名称未設定の家') + '</h2>' +
@@ -1461,7 +1474,7 @@
           '<input id="dName" type="text" value="' + esc(r.name) + '" placeholder="例：田中さん宅、青い屋根の家" /></div>' +
           '<div class="btn-row"><button class="btn primary" type="button" id="dSave">名前を保存する</button></div>' +
           '<h3 class="sec">メモ</h3>' +
-          '<p class="note">メモは保存した日時と一緒に1件ずつ残ります。訪問のたびに追加でき、古いメモは消えずに新しい順に並びます。各メモの「削除」で、そのメモだけを消せます。</p>' +
+          '<p class="note">メモは保存した日時と一緒に1件ずつ残ります。訪問のたびに追加でき、古いメモは消えずに新しい順に並びます。各メモの「編集」で本文を直せます（日時は元のまま変わりません）。「削除」で、そのメモだけを消せます。</p>' +
           '<ul class="history memo-list">' + memoHtml + '</ul>' +
           '<div class="field"><label for="dMemoNew">メモを追加</label>' +
           '<textarea id="dMemoNew" placeholder="例：不在票を入れた、夕方が在宅しやすい"></textarea></div>' +
@@ -1544,6 +1557,52 @@
                 toast('メモを削除しました');
                 openRecordDetail(r.id);
               });
+          });
+        });
+        $('detailBody').querySelectorAll('[data-memo-edit-idx]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            // 編集中のメモが他にあるときは、先に保存かキャンセルしてもらう
+            if ($('detailBody').querySelector('.memo-edit-input')) {
+              toast('別のメモを編集中です。先に保存するかキャンセルしてください');
+              return;
+            }
+            var idx = parseInt(btn.getAttribute('data-memo-edit-idx'), 10);
+            var entry = (Array.isArray(r.memos) ? r.memos : [])[idx];
+            if (!entry) return;
+            var li = btn.closest ? btn.closest('li') : null;
+            if (!li) { li = btn.parentNode; while (li && li.tagName !== 'LI') li = li.parentNode; }
+            if (!li) return;
+            var origText = entry.text;
+            var origTs = entry.ts;
+            li.innerHTML =
+              '<span class="memo-edit-wrap">' +
+              '<span class="memo-date">' + esc(memoDateLabel(entry)) + '</span>' +
+              '<textarea class="memo-edit-input" aria-label="メモの本文を編集"></textarea>' +
+              '<span class="memo-edit-btns">' +
+              '<button type="button" class="memo-save-btn">保存する</button>' +
+              '<button type="button" class="memo-cancel-btn">キャンセル</button>' +
+              '</span></span>';
+            var input = li.querySelector('.memo-edit-input');
+            input.value = origText;
+            input.focus();
+            li.querySelector('.memo-cancel-btn').addEventListener('click', function () {
+              openRecordDetail(r.id);
+            });
+            li.querySelector('.memo-save-btn').addEventListener('click', function () {
+              var newText = input.value.trim();
+              if (!newText) { toast('メモを入力してください'); input.focus(); return; }
+              // 編集中にメモが変わっていた場合に備え、同じ日時・元の本文のメモを探し直す
+              var curIdx = r.memos.indexOf(entry);
+              if (curIdx === -1) {
+                curIdx = r.memos.findIndex(function (m) { return m.ts === origTs && m.text === origText; });
+              }
+              if (curIdx === -1) { toast('そのメモはすでにありません'); openRecordDetail(r.id); return; }
+              r.memos[curIdx].text = newText; // 日時（ts）は元のまま保持する。「編集済み」等の表示は付けない
+              syncMemoField(r);
+              saveRecords();
+              toast('メモを編集しました');
+              openRecordDetail(r.id);
+            });
           });
         });
         $('dAddMemo').addEventListener('click', function () {
